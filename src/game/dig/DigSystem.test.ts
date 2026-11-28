@@ -12,6 +12,7 @@ import { loadCrafting } from '@/content/crafting';
 import { Pick } from '../craft/Pick';
 import { Pack } from '../pack/Pack';
 import { ChunkMirror } from '../world/ChunkMirror';
+import { itemKey } from '../craft/itemKey';
 import { DigSystem } from './DigSystem';
 import { MAX_DAMAGE } from './crack';
 
@@ -41,6 +42,11 @@ function setup() {
     pack,
     pick,
     (x, y) => locked.has(`${x},${y}`),
+    // A furnace at (5, 10) comes back remembering stone walls and clay mortar.
+    (x, y, m) =>
+      m === materials.require('furnace').numId && x === 5 && y === 10
+        ? itemKey(m, materials.require('stone').numId, materials.require('clay').numId)
+        : m,
   );
   const player = new Player(tuning.player, tuning.vitals);
   player.placeAt(5.5, 10);
@@ -92,6 +98,16 @@ describe('DigSystem', () => {
     expect(mirror.materialAt(5, 10)).toBe(dirt);
     expect(pack.count(dirt)).toBe((tuning.pack.capacity * tuning.pack.hardLimit) / 3);
     expect(announced).toBeGreaterThan(0);
+  });
+
+  it('puts a dug furnace back in the pack remembering what it was built from', () => {
+    const { mirror, run, pack } = setup();
+    const furnace = materials.require('furnace').numId;
+    mirror.setMaterial(5, 10, furnace);
+    run(4, { x: 0, y: 1 });
+    const key = itemKey(furnace, materials.require('stone').numId, materials.require('clay').numId);
+    expect(pack.count(key)).toBe(1);
+    expect(pack.count(furnace)).toBe(0);
   });
 
   it("won't dig a locked tile (a chest with things in it)", () => {

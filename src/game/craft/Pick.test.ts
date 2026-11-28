@@ -3,6 +3,7 @@ import tuningData from '@/data/tuning.json';
 import { loadCrafting } from '@/content/crafting';
 import { loadMaterials } from '@/content/materials';
 import { Pack } from '../pack/Pack';
+import { itemKey } from './itemKey';
 import { Pick } from './Pick';
 
 const materials = loadMaterials();
@@ -49,16 +50,21 @@ describe('Pick', () => {
   it('upgrades a part from fitting material, which digs harder rock and comes sharp', () => {
     const pick = newPick();
     const pack = newPack();
+    const ironIngot = itemKey(id('ingot'), id('iron'));
+    // Iron ore isn't enough: a metal head is paid for in ingots.
     pack.add(id('iron'), t.headCount);
     pick.wearOne();
     expect(pick.upgrade('head', id('dirt'), pack)).toBe('unfit');
     expect(pick.upgrade('head', id('stone'), pack)).toBe('same');
+    expect(pick.upgrade('head', id('iron'), pack)).toBe('short');
+    pack.add(ironIngot, t.headCount);
     expect(pick.upgrade('head', id('iron'), pack)).toBe('done');
     expect(pick.head).toBe(id('iron'));
     expect(pick.wear).toBe(0);
     expect(pick.stats.power).toBe(materials.require('iron').hardness + t.powerOffset);
     expect(pick.stats.heft).toBeGreaterThan(1);
-    expect(pack.count(id('iron'))).toBe(0);
+    expect(pack.count(ironIngot)).toBe(0);
+    expect(pack.count(id('iron'))).toBe(t.headCount);
   });
 
   it('round-trips through a snapshot', () => {

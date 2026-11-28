@@ -8,7 +8,7 @@ import type { WorldDims } from '@/core/world/constants';
  * When a record's shape changes: bump SAVE_VERSION and add a migration from the
  * previous version. Never edit an existing migration.
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface WorldMeta {
   saveVersion: number;
@@ -55,6 +55,8 @@ const chunkMigrations: Record<number, Migration> = {
   4: (r) => r,
   // v6 added gear, which only the player record holds.
   5: (r) => r,
+  // v7 added furnaces, which only the player record holds.
+  6: (r) => r,
 };
 const metaMigrations: Record<number, Migration> = {
   1: (r) => r,
@@ -62,6 +64,7 @@ const metaMigrations: Record<number, Migration> = {
   3: (r) => r,
   4: (r) => r,
   5: (r) => r,
+  6: (r) => r,
 };
 const entityMigrations: Record<number, Migration> = {
   1: (r) => r,
@@ -76,6 +79,8 @@ const entityMigrations: Record<number, Migration> = {
   4: (r) => r,
   // v6 added worn gear; old saves wear nothing, which restore does when it's missing.
   5: (r) => r,
+  // v7 added furnaces to the player; old saves have none, which restore does when they're missing.
+  6: (r) => r,
 };
 
 function migrate<T>(record: { saveVersion: number }, migrations: Record<number, Migration>): T {

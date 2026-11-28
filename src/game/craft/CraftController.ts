@@ -1,11 +1,11 @@
 import type { EventBus } from '@/core/events/EventBus';
 import type { CraftingData, TemplateDef } from '@/content/crafting';
 import type { MaterialRegistry } from '@/content/materials';
-import type { ChestTuning, PackTuning, TorchTuning } from '@/content/tuning';
+import type { ChestTuning, FurnaceTuning, PackTuning, TorchTuning } from '@/content/tuning';
 import { craftView, type CraftResultView, type PackItemView } from '@/ui/stores/gameStore';
 import type { GameEvents } from '../events';
 import type { Pack } from '../pack/Pack';
-import { keyVariant } from './itemKey';
+import { keyMaterial, keyVariant, keyVariant2 } from './itemKey';
 import type { Pick, PickPart } from './Pick';
 import { canAfford, craft, matchSlots, toMatch, type Match, type Recipes } from './recipes';
 
@@ -16,8 +16,10 @@ export interface CraftControllerDeps {
   pick: Pick;
   recipes: Recipes;
   events: EventBus<GameEvents>;
-  tuning: { pack: PackTuning; torch: TorchTuning; chest: ChestTuning };
+  tuning: { pack: PackTuning; torch: TorchTuning; chest: ChestTuning; furnace: FurnaceTuning };
   itemView(key: number, count: number): PackItemView;
+  /** How hot a furnace of these walls and mortar can run, in degrees. */
+  furnaceHold(walls: number, mortar: number): number;
 }
 
 /**
@@ -34,9 +36,9 @@ export class CraftController {
     this.slots = new Array<number | null>(d.crafting.slots).fill(null);
   }
 
-  /** Puts a material from the pack into the first empty slot. */
+  /** Puts a material or an ingot from the pack into the first empty slot. */
   put(key: number): void {
-    if (keyVariant(key) !== 0 || this.d.pack.count(key) < 1) return;
+    if (!this.isIngredient(key) || this.d.pack.count(key) < 1) return;
     const i = this.slots.indexOf(null);
     if (i < 0) return;
     this.slots[i] = key;
@@ -94,12 +96,18 @@ export class CraftController {
     if (stamp !== this.shown) this.publish();
   }
 
+  /** Plain materials and ingots go in the slots; crafted things don't. */
+  private isIngredient(key: number): boolean {
+    const kind = this.d.materials.get(keyMaterial(key))?.kind;
+    return kind === 'ingot' || (keyVariant(key) === 0 && kind === 'block');
+  }
+
   private match(): Match | null {
     return matchSlots(this.slots, this.d.crafting.templates);
   }
 
   publish(): void {
-    const { pack, pick, recipes, materials, crafting } = this.d;
+    const { pack, pick, recipes, crafting } = this.d;
     this.shown = `${pack.revision}/${pick.revision}/${recipes.revision}`;
     const view = (key: number) => this.d.itemView(key, pack.count(key));
     const match = this.match();
@@ -107,11 +115,11 @@ export class CraftController {
     const part = (p: PickPart) => {
       const current = pick[p];
       return {
-        material: view(current),
+        material: view(pick.payKey(current)),
         cost: pick.partCost(p),
         options: pick
           .options(p)
-          .filter((m) => m !== current && pack.count(m) > 0)
+          .filter((m) => m !== current && pack.count(pick.payKey(m)) > 0)
           .map((m) => {
             const next = pick.statsWith(
               p === 'head' ? m : pick.head,
@@ -119,8 +127,8 @@ export class CraftController {
               0,
             );
             return {
-              item: view(m),
-              affordable: pack.count(m) >= pick.partCost(p),
+              item: view(pick.payKey(m)),
+              affordable: pack.count(pick.payKey(m)) >= pick.partCost(p),
               power: next.power - stats.power,
               speed: Math.round((stats.heft / next.heft - 1) * 100),
             };
@@ -140,7 +148,7 @@ export class CraftController {
         return [{ key, name: t.name, icon: view(m.result).icon, affordable: canAfford(m, pack) }];
       }),
       materials: pack.items
-        .filter(({ numId }) => keyVariant(numId) === 0 && materials.get(numId)?.kind === 'block')
+        .filter(({ numId }) => this.isIngredient(numId))
         .map(({ numId, count }) => this.d.itemView(numId, count)),
       pick: {
         head: part('head'),
@@ -179,6 +187,16 @@ export class CraftController {
     }
     if (template.makes === materials.require('chest').numId) {
       return [`Holds ${tuning.pack.capacity * tuning.chest.capacityTimesPack} weight`];
+    }
+    if (template.makes === materials.require('furnace').numId) {
+      const hold = Math.round(
+        this.d.furnaceHold(keyVariant(match.result), keyVariant2(match.result)),
+      );
+      const melts = materials.all
+        .filter((m) => m.metalName && m.heatLimit * 100 < hold)
+        .sort((a, b) => a.heatLimit - b.heatLimit)
+        .map((m) => m.metalName!.toLowerCase());
+      return [`Holds ${hold}°`, melts.length ? `Smelts ${melts.join(', ')}` : 'Too cool to smelt'];
     }
     return [];
   }

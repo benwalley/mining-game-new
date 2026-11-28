@@ -60,6 +60,9 @@ export class DigSystem {
     private readonly pick: Pick,
     /** A tile that can't be dug yet, such as a chest with things in it. */
     private readonly isLocked: (x: number, y: number) => boolean = () => false,
+    /** What a dug tile goes into the pack as: a furnace comes back remembering its walls. */
+    private readonly pickupKey: (x: number, y: number, material: number) => number = (_x, _y, m) =>
+      m,
   ) {}
 
   get toolPower(): number {
@@ -155,7 +158,7 @@ export class DigSystem {
     }
 
     // Past the hard limit nothing more fits: the tile stays where it is until there's room.
-    if (!this.pack.canAdd(material.numId)) {
+    if (!this.pack.canAdd(this.pickupKey(target.x, target.y, material.numId))) {
       this.blocked = true;
       if (swing) this.events.emit('packFull', { ...tilePos(target), material: material.numId });
       return;
@@ -185,8 +188,9 @@ export class DigSystem {
   private breakTile(target: DigTarget, material: MaterialDef): void {
     // Breaking clears the tile's damage on both sides; no need to send it.
     this.pendingDamage.delete(`${target.x},${target.y}`);
+    const key = this.pickupKey(target.x, target.y, material.numId);
     this.mirror.setMaterial(target.x, target.y, this.materials.air.numId);
-    this.pack.add(material.numId);
+    this.pack.add(key);
     this.pick.wearOne();
     this.sim.send({ type: 'digTile', x: target.x, y: target.y, toolPower: this.toolPower });
     this.events.emit('tileBroken', { ...tilePos(target), material: material.numId });

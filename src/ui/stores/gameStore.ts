@@ -154,6 +154,37 @@ export interface ChestView {
 
 export const chestView = signal<ChestView | null>(null);
 
+/** The furnace open below the world, or null. The world keeps running while it's open. */
+export interface FurnaceView {
+  x: number;
+  y: number;
+  name: string;
+  /** Degrees now, where the fire is pulling it, the walls' safe limit and the ore's melting point. */
+  temp: number;
+  target: number;
+  hold: number;
+  melt: number | null;
+  /** The top of the gauge, in degrees. */
+  scale: number;
+  draft: number;
+  burning: boolean;
+  ore: PackItemView | null;
+  fuel: PackItemView | null;
+  out: PackItemView[];
+  /** The current ore unit's progress, 0–1, and seconds per ingot at this heat (0 when not smelting). */
+  progress: number;
+  secondsEach: number;
+  strain: number;
+  /** Strain high enough to warn about. */
+  danger: boolean;
+  /** One line saying what's happening or what it needs. */
+  status: string;
+  /** Pack stacks that can go in: ores and fuels. */
+  loadable: PackItemView[];
+}
+
+export const furnaceView = signal<FurnaceView | null>(null);
+
 export interface CraftResultView {
   name: string;
   item: PackItemView;

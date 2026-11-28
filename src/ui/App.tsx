@@ -4,6 +4,7 @@ import {
   chestView,
   craftView,
   debugVisible,
+  furnaceView,
   modeView,
   sheetOpen,
 } from './stores/gameStore';
@@ -12,6 +13,7 @@ import { Hud } from './hud/Hud';
 import { Toast } from './hud/Toast';
 import { ChestSheet } from './pack/ChestSheet';
 import { CraftSheet } from './pack/CraftSheet';
+import { FurnaceSheet } from './pack/FurnaceSheet';
 import type { PackActions } from './pack/packActions';
 import { PackControl } from './pack/PackControl';
 import { PackSheet } from './pack/PackSheet';
@@ -26,6 +28,7 @@ export function App({ debug, pack }: { debug: DebugActions; pack: PackActions })
       )}
       {bootState.value === 'ready' && <PackControl actions={pack} />}
       {bootState.value === 'ready' && chestView.value && <ChestSheet actions={pack} />}
+      {bootState.value === 'ready' && furnaceView.value && <FurnaceSheet actions={pack} />}
       {bootState.value === 'ready' && sheetOpen.value && <PackSheet actions={pack} />}
       {bootState.value !== 'ready' && <BootScreen />}
       {debugVisible.value && <DebugOverlay actions={debug} />}

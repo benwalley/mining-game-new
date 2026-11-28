@@ -103,6 +103,69 @@ export class FeedbackDirector {
     events.on('sharpened', () => this.audio.sharpened());
     events.on('upgraded', () => this.audio.upgraded());
     events.on('chestOpened', () => this.audio.chestOpen());
+    events.on('furnaceOpened', () => this.audio.furnaceOpen());
+    events.on('furnaceClosed', () => this.audio.chestClose());
+    events.on('furnaceLoaded', () => this.audio.stow());
+    events.on('furnaceLit', (e) => {
+      this.audio.furnaceLit();
+      this.particles.burst(e.x + 0.5, e.y + 0.65, 8, [palette.ember, palette.gold, palette.lava], {
+        speed: 2.2,
+        life: 0.5,
+        dirY: -1,
+      });
+    });
+    events.on('furnaceOut', (e) => {
+      this.audio.torchOut();
+      this.particles.burst(e.x + 0.75, e.y, 4, [palette.pebble, palette.fog], {
+        speed: 1.2,
+        life: 1,
+        dirY: -1.5,
+      });
+    });
+    events.on('smelted', (e) => {
+      this.audio.smelted();
+      this.particles.burst(e.x + 0.5, e.y + 0.7, 6, [palette.gold, palette.bone, palette.ember], {
+        speed: 2.5,
+        life: 0.45,
+        dirY: -0.6,
+      });
+    });
+    events.on('furnaceTick', (e) => {
+      // Smoke from the chimney while it burns; red sparks and hissing past its limit.
+      this.particles.burst(e.x + 0.75, e.y - 0.1, 2, [palette.pebble, palette.slate], {
+        speed: 1,
+        life: 1.2,
+        dirY: -1.8,
+      });
+      if (e.over <= 0) return;
+      this.audio.furnaceHiss(e.strain);
+      this.particles.burst(
+        e.x + 0.5,
+        e.y + 0.5,
+        3 + Math.round(e.strain * 8),
+        [palette.blood, palette.lava, palette.ember],
+        {
+          speed: 2 + 2 * e.strain,
+          life: 0.5,
+        },
+      );
+    });
+    events.on('furnaceStrain', () => this.audio.furnaceStrain());
+    events.on('furnaceCracked', (e) => {
+      this.audio.furnaceCracked();
+      this.haptics.tick();
+      this.debris(e.x, e.y, this.materials.require('furnace').numId, 16, 6);
+      this.particles.burst(
+        e.x + 0.5,
+        e.y + 0.5,
+        18,
+        [palette.lava, palette.ember, palette.gold, palette.bone],
+        {
+          speed: 5,
+          life: 0.8,
+        },
+      );
+    });
     events.on('chestClosed', () => this.audio.chestClose());
     events.on('stowed', () => this.audio.stow());
     events.on('torchOut', (e) => {

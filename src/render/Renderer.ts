@@ -1,3 +1,4 @@
+import type { FurnaceGlow } from '@/game/furnace/FurnaceController';
 import type { Particles } from '@/fx/Particles';
 import type { LightView } from '@/game/light/LightField';
 import type { PlayerPose } from './canvas2d/playerSprite';
@@ -44,6 +45,8 @@ export interface RenderFrame {
   /** Where a block could go, in build mode. */
   tint: TileTint | null;
   freeze: FreezeFx | null;
+  /** Furnaces in view: how hot each is, for the glow in its mouth. */
+  furnaces: readonly FurnaceGlow[];
   /** The rocket boots' meter, shown by the mole while it isn't full; null without boots. */
   boots: { meter: number; firing: boolean } | null;
   /** Null draws everything fully lit (debug). */
@@ -67,8 +70,8 @@ export interface Renderer {
     cameraX: number,
     cameraY: number,
   ): { x: number; y: number };
-  /** A material's tile as an image URL, for the UI to show (the fan, the pack). */
-  tileIcon(numId: number): string;
+  /** An item's icon as an image URL, for the UI to show (the fan, the pack), by pack key. */
+  tileIcon(key: number): string;
   /** Drop all cached world graphics (for example after a world reset). */
   clearCache(): void;
 }

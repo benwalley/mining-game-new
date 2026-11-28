@@ -9,7 +9,7 @@ import {
   chunkKeyX,
   chunkKeyY,
 } from '@/core/world/constants';
-import type { FluidRegistry } from '@/content/fluids';
+import { FLUID_MAX, type FluidRegistry } from '@/content/fluids';
 import type { MaterialRegistry } from '@/content/materials';
 import type { Tuning } from '@/content/tuning';
 import {
@@ -131,6 +131,12 @@ export class SimHost {
       case 'takeTorch':
         this.takeTorch(msg.x, msg.y);
         return;
+      case 'furnaceHeat':
+        this.world?.heat.holdTile(msg.x, msg.y, msg.degrees);
+        return;
+      case 'crackFurnace':
+        this.crackFurnace(msg.x, msg.y, msg.molten);
+        return;
       case 'playerState':
         this.player = msg.player;
         this.playerDirty = true;
@@ -214,6 +220,7 @@ export class SimHost {
         dims: generator.dims,
         spawn: generator.spawn,
         generatorId: generator.id,
+        ambient: generator.ambient,
       },
     };
     this.player = (await store.loadEntity<PlayerSnapshot>(worldId, PLAYER_ENTITY_ID)) ?? null;
@@ -472,6 +479,20 @@ export class SimHost {
     world.fluids.wake(x - 1, y - 1, x + 1, y + 1);
     this.post({ type: 'tilesChanged', changes: [{ x, y, material: materials.air.numId }] });
     this.post({ type: 'torchTaken', x, y, variant, spent });
+  }
+
+  /** A furnace cracked from the heat: its tile opens, and any metal inside spills out molten. */
+  private crackFurnace(x: number, y: number, molten: number): void {
+    const world = this.requireWorld();
+    const { materials } = this.deps;
+    if (world.chunks.materialAt(x, y) !== materials.require('furnace').numId) return;
+    world.heat.holdTile(x, y, null);
+    world.chunks.setMaterial(x, y, materials.air.numId);
+    if (molten) world.fluids.setFluid(x, y, molten, FLUID_MAX);
+    this.dirtyChunks.add(chunkKey(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT));
+    world.fluids.wake(x - 1, y - 1, x + 1, y + 1);
+    world.heat.tileChanged(x, y);
+    this.post({ type: 'tilesChanged', changes: [{ x, y, material: materials.air.numId }] });
   }
 
   /** Once a second: things catch fire, burn, go out and melt. */

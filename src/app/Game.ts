@@ -12,7 +12,10 @@ import { createHaptics, type Haptics } from '@/feedback/haptics';
 import { Particles } from '@/fx/Particles';
 import { Camera } from '@/game/camera/Camera';
 import { CraftController } from '@/game/craft/CraftController';
-import { keyMaterial } from '@/game/craft/itemKey';
+import { itemKey, keyMaterial, keyVariant } from '@/game/craft/itemKey';
+import { furnaceHold, type FurnaceRules } from '@/game/furnace/Furnace';
+import { FurnaceController } from '@/game/furnace/FurnaceController';
+import { Furnaces } from '@/game/furnace/Furnaces';
 import { Pick } from '@/game/craft/Pick';
 import { Recipes } from '@/game/craft/recipes';
 import { DigSystem } from '@/game/dig/DigSystem';
@@ -89,6 +92,8 @@ export class Game {
   private readonly pick: Pick;
   private readonly recipes = new Recipes();
   private readonly chests: Chests;
+  private readonly furnaces: Furnaces;
+  private readonly furnaceCtl: FurnaceController;
   private readonly gear: Gear;
   private readonly boots: Boots;
   private gearShown = -1;
@@ -144,6 +149,7 @@ export class Game {
       if (player.pick) game.pick.restore(player.pick);
       if (player.recipes) game.recipes.restore(player.recipes);
       if (player.chests) game.chests.restore(player.chests);
+      if (player.furnaces) game.furnaces.restore(player.furnaces);
       if (player.gear) game.gear.restore(player.gear);
       game.wasDull = game.pick.dull;
     } else game.player.placeAt(world.spawn.x + 0.5, world.spawn.y);
@@ -186,9 +192,17 @@ export class Game {
     this.vitals = new Vitals(tuning.vitals, fluids, this.events);
     this.heat = new HeatSense(tuning.heat, this.events, createRng(`heat/${world.seed}`));
     this.events.on('hurt', () => (hurtPulse.value += 1));
-    const weightOf = (key: number) => materials.get(keyMaterial(key))?.weight ?? 0;
+    // An ingot weighs what its metal weighs.
+    const weightOf = (key: number) => {
+      const m = materials.get(keyMaterial(key));
+      return (m?.kind === 'ingot' ? materials.get(keyVariant(key)) : m)?.weight ?? 0;
+    };
     const crafting = loadCrafting(materials);
-    const holdable = (key: number) => materials.get(keyMaterial(key))?.kind !== 'gear';
+    // Gear is worn and ingots are crafted with; neither is ever the held thing.
+    const holdable = (key: number) => {
+      const kind = materials.get(keyMaterial(key))?.kind;
+      return kind !== 'gear' && kind !== 'ingot';
+    };
     this.pack = new Pack(tuning.pack, weightOf, holdable);
     this.gear = new Gear(materials, { ...tuning, heatDamageFrom: tuning.vitals.heatDamageFrom });
     this.boots = new Boots(tuning.boots, this.events);
@@ -201,6 +215,37 @@ export class Game {
       },
       weightOf,
     );
+    const ambientAt = (y: number) =>
+      world.ambient[Math.max(0, Math.min(world.ambient.length - 1, Math.floor(y)))] ?? 20;
+    const furnaceParts = crafting.templates.find(
+      (t) => t.makes === materials.require('furnace').numId,
+    )?.parts ?? [{ count: 6 }, { count: 2 }];
+    const holdOf = (walls: number, mortar: number) =>
+      furnaceHold(
+        [walls, mortar].map((m, i) => ({
+          count: furnaceParts[i]?.count ?? 1,
+          heatLimit: materials.get(m)?.heatLimit ?? 8,
+        })),
+      );
+    this.furnaces = new Furnaces(
+      tuning.furnace,
+      (walls, mortar) => ({ walls, mortar, hold: holdOf(walls, mortar), w: 1, h: 1 }),
+      ambientAt,
+    );
+    const ingot = materials.require('ingot').numId;
+    // Only plain ores melt into ingots, and only plain materials burn.
+    const furnaceRules: FurnaceRules = {
+      fuelOf: (key) =>
+        keyVariant(key) === 0 && materials.get(key)?.kind === 'block'
+          ? (materials.get(key)?.fuel ?? 0)
+          : 0,
+      meltOf: (key) =>
+        keyVariant(key) === 0 && fluids.moltenOf(key)
+          ? (materials.get(key)?.heatLimit ?? 0) * 100
+          : null,
+      ingotOf: (key) => itemKey(ingot, key),
+    };
+    const furnaceId = materials.require('furnace').numId;
     this.dig = new DigSystem(
       tuning.dig,
       tuning.input,
@@ -210,11 +255,33 @@ export class Game {
       this.events,
       this.pack,
       this.pick,
-      (x, y) => this.chests.isLocked(x, y),
+      (x, y) => this.chests.isLocked(x, y) || this.furnaces.isLocked(x, y),
+      (x, y, m) => {
+        const f = m === furnaceId ? this.furnaces.get(x, y) : undefined;
+        return f ? itemKey(m, f.spec.walls, f.spec.mortar) : m;
+      },
     );
     const chest = materials.require('chest').numId;
     this.events.on('tileBroken', (e) => {
       if (e.material === chest) this.chests.remove(e.x, e.y);
+      if (e.material === furnaceId) this.furnaceCtl.removed(e.x, e.y);
+    });
+    this.furnaceCtl = new FurnaceController({
+      tuning: tuning.furnace,
+      materials,
+      fluids,
+      furnaces: this.furnaces,
+      rules: furnaceRules,
+      pack: this.pack,
+      mirror: this.mirror,
+      sim,
+      events: this.events,
+      ambientAt,
+      body: () => ({
+        x: Math.floor(this.player.x),
+        y: Math.floor(this.player.y - this.player.h / 2),
+      }),
+      itemView: (key, count) => this.packCtl.itemView(key, count),
     });
     toolPower.value = this.dig.toolPower;
     this.camera = new Camera(tuning.camera, tuning.player, world.dims);
@@ -227,6 +294,8 @@ export class Game {
       player: this.player,
       pack: this.pack,
       chests: this.chests,
+      furnaces: this.furnaces,
+      furnace: this.furnaceCtl,
       gear: this.gear,
       chestRange: tuning.chest.openRangeTiles,
       liquidAt: (x, y) => {
@@ -247,7 +316,7 @@ export class Game {
         return { x: Math.floor(t.x), y: Math.floor(t.y) };
       },
       tilePx: () => canvas.clientWidth / this.renderer.viewTiles.w,
-      iconOf: (numId) => this.renderer.tileIcon(numId),
+      iconOf: (key) => this.renderer.tileIcon(key),
       onPausedChange: (paused) => {
         // Time stopping mid-boost cuts the boots; the next touch in the air relights them.
         if (paused) this.boots.stop();
@@ -278,6 +347,7 @@ export class Game {
       events: this.events,
       tuning,
       itemView: (key, count) => this.packCtl.itemView(key, count),
+      furnaceHold: holdOf,
     });
     this.wireToasts();
     this.particles = new Particles(256, createRng(`fx/${world.seed}`), tuning.fx.particleGravity);
@@ -460,11 +530,19 @@ export class Game {
       if (e.first) toast(`New recipe: ${this.packCtl.itemView(e.result, 0).name}`);
     });
     let lockedAt = -Infinity;
-    this.events.on('digLocked', () => {
+    this.events.on('digLocked', (e) => {
       if (performance.now() - lockedAt < 2500) return;
       lockedAt = performance.now();
-      toast('Empty the chest to pick it up');
+      toast(
+        e.material === this.deps.materials.require('furnace').numId
+          ? 'Empty the furnace and let the fire go out to pick it up'
+          : 'Empty the chest to pick it up',
+      );
     });
+    this.events.on('furnaceStrain', () => toast('The furnace is too hot! Ease off the air'));
+    this.events.on('furnaceCracked', () =>
+      toast('The furnace cracked. Its walls couldn’t hold that heat'),
+    );
     this.events.on('tileBroken', () => {
       if (this.pick.dull && !this.wasDull)
         toast('Your pick is getting dull. Sharpen it in craft mode.');
@@ -516,6 +594,10 @@ export class Game {
       closeChest: () => this.packCtl.closeChest(),
       stow: (key, n, into) => this.packCtl.stow(key, n, into),
       stowAll: () => this.packCtl.stowAll(),
+      closeFurnace: () => this.furnaceCtl.close(),
+      furnaceLoad: (key) => this.furnaceCtl.load(key),
+      furnaceUnload: (slot, key) => this.furnaceCtl.unload(slot, key),
+      furnaceDraft: (draft) => this.furnaceCtl.setDraft(draft),
       craftPut: (key) => this.craftCtl.put(key),
       craftClearSlot: (i) => this.craftCtl.clearSlot(i),
       wear: (key) => this.packCtl.wear(key),
@@ -551,6 +633,8 @@ export class Game {
     if (this.packCtl.mode === 'craft') this.craftCtl.update();
     if (this.pick.revision !== this.pickShown) this.publishPick();
     if (this.gear.revision !== this.gearShown) this.applyGear();
+    // Furnaces keep cooking while you walk away, and stop with the rest of the world.
+    this.furnaceCtl.update(dt, !this.packCtl.isPaused && !this.hidden);
     // The fan and the full pack freeze the world; only the ghost and the UI keep moving.
     // Particles hang in the air too.
     if (this.packCtl.isPaused) {
@@ -684,12 +768,13 @@ export class Game {
         recipes: this.recipes.snapshot(),
         chests: this.chests.snapshot(),
         gear: this.gear.snapshot(),
+        furnaces: this.furnaces.snapshot(),
       },
     });
   }
 
   private stuffStamp(): string {
-    return `${this.pack.revision}/${this.pick.revision}/${this.recipes.revision}/${this.chests.version}/${this.gear.revision}`;
+    return `${this.pack.revision}/${this.pick.revision}/${this.recipes.revision}/${this.chests.version}/${this.gear.revision}/${this.furnaces.revision}`;
   }
 
   private streamTick(): void {
@@ -714,7 +799,29 @@ export class Game {
       view.h,
     );
     if (++this.frameCount % STREAM_EVERY_FRAMES === 0) this.streamTick();
+    const tiles = {
+      x0: Math.floor(this.camera.x - view.w / 2) - 1,
+      y0: Math.floor(this.camera.y - view.h / 2) - 1,
+      x1: Math.ceil(this.camera.x + view.w / 2) + 1,
+      y1: Math.ceil(this.camera.y + view.h / 2) + 1,
+    };
+    // Light reaches further than the view, so furnaces just off screen still light it.
+    const furnaces = this.furnaceCtl.glows(
+      tiles.x0 - 14,
+      tiles.y0 - 14,
+      tiles.x1 + 14,
+      tiles.y1 + 14,
+    );
     if (debugLighting.value) {
+      this.light.setGlows(
+        furnaces
+          .filter((f) => f.burning || f.heat > 0.05)
+          .map((f) => ({
+            x: f.x,
+            y: f.y,
+            level: Math.round(5 + 7 * Math.max(f.heat, f.burning ? 0.2 : 0)),
+          })),
+      );
       this.light.update(
         {
           x: this.camera.x - view.w / 2,
@@ -746,6 +853,7 @@ export class Game {
         thrust: this.boots.firing,
       },
       boots: this.gear.boots ? { meter: this.boots.meter, firing: this.boots.firing } : null,
+      furnaces,
       particles: this.particles,
       ghost: this.packCtl.ghost,
       tint: this.packCtl.tint,

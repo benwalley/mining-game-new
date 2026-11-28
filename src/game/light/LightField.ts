@@ -30,6 +30,8 @@ export class LightField implements MirrorListener {
   private readonly emission: Uint8Array;
   private readonly fluidEmission: Uint8Array;
   private readonly lamps = [{ x: 0, y: 0, level: 0 }];
+  private glows: readonly { x: number; y: number; level: number }[] = [];
+  private glowKey = '';
   private readonly sources: LightSources;
 
   constructor(
@@ -75,6 +77,15 @@ export class LightField implements MirrorListener {
     return { region: this.region, levels: this.levels };
   }
 
+  /** Light from things whose glow changes with play (a lit furnace), used from the next update. */
+  setGlows(glows: readonly { x: number; y: number; level: number }[]): void {
+    const key = glows.map((g) => `${g.x},${g.y},${g.level}`).join(';');
+    if (key === this.glowKey) return;
+    this.glowKey = key;
+    this.glows = glows;
+    this.dirty = true;
+  }
+
   update(view: TileRect, lamp: { x: number; y: number; level: number }): void {
     const m = MAX_LIGHT + 1;
     const x0 = Math.floor(view.x) - m;
@@ -90,7 +101,9 @@ export class LightField implements MirrorListener {
     this.dirty = false;
     this.region = { x0, y0, w, h };
     if (this.levels.length < w * h) this.levels = new Uint8Array(w * h);
+    this.lamps.length = 1;
     this.lamps[0] = { x: lx, y: ly, level: lamp.level };
+    this.lamps.push(...this.glows);
     computeLight(this.region, this.sources, this.levels);
   }
 

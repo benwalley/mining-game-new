@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "numId is persisted in saves and must never change or be reused. conductivity (1-10) is how fast heat passes through a tile; the design doc gives no values, so these are proposals (metals high, loose or fibrous stuff low, obsidian insulates). light (0-15) is how much a tile glows; omitted means 0. slate, mudstone, basalt and elderstone are proposed base rocks for the deeper layers (not in the design doc). Retired numIds, never to be reused: 22 (rubble) and 23 (flowstone), from cave-ins, which were dropped. kind says how a material is placed: block (the default) goes in build mode; torch and chest are items placed with a tap and drawn as sprites. torch (24) and chest (25) are made by crafting, never generated. rocket-boots (26) and heat-suit (27) are gear: made by crafting, worn from the full pack, never placed. gearSlot says where gear is worn: air (tools fired by tapping in the air) or body.",
+  "notes": "numId is persisted in saves and must never change or be reused. conductivity (1-10) is how fast heat passes through a tile; the design doc gives no values, so these are proposals (metals high, loose or fibrous stuff low, obsidian insulates). light (0-15) is how much a tile glows; omitted means 0. slate, mudstone, basalt and elderstone are proposed base rocks for the deeper layers (not in the design doc). Retired numIds, never to be reused: 22 (rubble) and 23 (flowstone), from cave-ins, which were dropped. kind says how a material is placed: block (the default) goes in build mode; torch and chest are items placed with a tap and drawn as sprites. torch (24) and chest (25) are made by crafting, never generated. rocket-boots (26) and heat-suit (27) are gear: made by crafting, worn from the full pack, never placed. gearSlot says where gear is worn: air (tools fired by tapping in the air) or body. The five ores (copper, tin, iron, gold, starsilver) carry metalName, the name of what they smelt into. furnace (28) is crafted and placed with a tap; it remembers its walls and mortar, which the main thread keeps. ingot (29) is an item, never placed: its pack key remembers its metal (itemKey(ingot, metal)), and it weighs what that metal weighs.",
   "materials": [
     {
       "numId": 0,
@@ -155,7 +155,7 @@
     {
       "numId": 8,
       "key": "copper",
-      "name": "Copper",
+      "name": "Copper ore",
       "solid": true,
       "hardness": 4,
       "toughness": 5,
@@ -171,12 +171,13 @@
         "accent": "copper",
         "accentLight": "copperLight",
         "pattern": "vein"
-      }
+      },
+      "metalName": "Copper"
     },
     {
       "numId": 9,
       "key": "tin",
-      "name": "Tin",
+      "name": "Tin ore",
       "solid": true,
       "hardness": 3,
       "toughness": 3,
@@ -192,7 +193,8 @@
         "accent": "fog",
         "accentLight": "bone",
         "pattern": "vein"
-      }
+      },
+      "metalName": "Tin"
     },
     {
       "numId": 10,
@@ -217,7 +219,7 @@
     {
       "numId": 11,
       "key": "iron",
-      "name": "Iron",
+      "name": "Iron ore",
       "solid": true,
       "hardness": 6,
       "toughness": 7,
@@ -233,7 +235,8 @@
         "accent": "clay",
         "accentLight": "iron",
         "pattern": "vein"
-      }
+      },
+      "metalName": "Iron"
     },
     {
       "numId": 12,
@@ -319,7 +322,7 @@
     {
       "numId": 16,
       "key": "gold",
-      "name": "Gold",
+      "name": "Gold ore",
       "solid": true,
       "hardness": 2,
       "toughness": 3,
@@ -335,12 +338,13 @@
         "accent": "gold",
         "accentLight": "sandLight",
         "pattern": "vein"
-      }
+      },
+      "metalName": "Gold"
     },
     {
       "numId": 17,
       "key": "starsilver",
-      "name": "Starsilver",
+      "name": "Starsilver ore",
       "solid": true,
       "hardness": 9,
       "toughness": 9,
@@ -355,7 +359,8 @@
         "light": "quartz",
         "accent": "sky",
         "pattern": "crystal"
-      }
+      },
+      "metalName": "Starsilver"
     },
     {
       "numId": 18,
@@ -523,6 +528,48 @@
         "accent": "ember",
         "accentLight": "sandLight",
         "pattern": "suit"
+      }
+    },
+    {
+      "numId": 28,
+      "key": "furnace",
+      "name": "Furnace",
+      "solid": true,
+      "hardness": 3,
+      "toughness": 6,
+      "weight": 20,
+      "heatLimit": 10,
+      "conductivity": 1,
+      "fuel": 0,
+      "trait": null,
+      "kind": "furnace",
+      "visual": {
+        "base": "stone",
+        "dark": "coal",
+        "light": "pebble",
+        "accent": "ember",
+        "accentLight": "gold",
+        "pattern": "furnace"
+      }
+    },
+    {
+      "numId": 29,
+      "key": "ingot",
+      "name": "Ingot",
+      "solid": false,
+      "hardness": 0,
+      "toughness": 0,
+      "weight": 0,
+      "heatLimit": 10,
+      "conductivity": 9,
+      "fuel": 0,
+      "trait": null,
+      "kind": "ingot",
+      "visual": {
+        "base": "iron",
+        "dark": "slate",
+        "light": "fog",
+        "pattern": "ingot"
       }
     }
   ]

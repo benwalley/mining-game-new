@@ -1,11 +1,11 @@
 import type { TemplateDef } from '@/content/crafting';
 import type { Pack } from '../pack/Pack';
-import { itemKey } from './itemKey';
+import { itemKey, madeOf } from './itemKey';
 
 /** A set of filled slots that makes something. */
 export interface Match {
   template: TemplateDef;
-  /** The material chosen for each of the template's parts, in part order. */
+  /** The pack key chosen for each of the template's parts, in part order. */
   materials: number[];
   /** How many of each material it uses. */
   cost: Map<number, number>;
@@ -41,7 +41,7 @@ export function toMatch(template: TemplateDef, materials: readonly number[]): Ma
     const m = materials[i]!;
     cost.set(m, (cost.get(m) ?? 0) + part.count);
   });
-  const [a, b] = template.variantParts.map((i) => materials[i]!);
+  const [a, b] = template.variantParts.map((i) => madeOf(materials[i]!));
   return {
     template,
     materials: [...materials],

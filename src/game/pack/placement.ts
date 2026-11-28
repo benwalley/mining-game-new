@@ -83,9 +83,9 @@ export interface PlaceContext {
 }
 
 /**
- * Why a block, torch or chest can't go at this tile, or null if it can. A torch
- * hangs on any solid neighbor and never goes into liquid; a chest stands on a
- * floor. Neither blocks the player, so only a block can't overlap them.
+ * Why a block, torch, chest or furnace can't go at this tile, or null if it can.
+ * A torch hangs on any solid neighbor and never goes into liquid; a chest or a
+ * furnace stands on a floor. Neither blocks the player, so only a block can't overlap them.
  */
 export function placeBlocker(
   x: number,
@@ -105,7 +105,7 @@ export function placeBlocker(
     if (ctx.liquid(x, y)) return 'wet';
     if (!STEPS.some(([dx, dy]) => ctx.solid(x + dx, y + dy))) return 'unsupported';
   }
-  if (kind === 'chest' && !ctx.solid(x, y + 1)) return 'unsupported';
+  if ((kind === 'chest' || kind === 'furnace') && !ctx.solid(x, y + 1)) return 'unsupported';
   return null;
 }
 

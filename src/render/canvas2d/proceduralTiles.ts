@@ -58,6 +58,8 @@ export function drawMaterialTile(
   if (v.pattern === 'chest') return drawChest(ctx, v, ox, oy);
   if (v.pattern === 'boots') return drawBoots(ctx, v, ox, oy);
   if (v.pattern === 'suit') return drawSuit(ctx, v, ox, oy);
+  if (v.pattern === 'furnace') return drawFurnace(ctx, v, ox, oy);
+  if (v.pattern === 'ingot') return drawIngot(ctx, v, ox, oy);
   px(ctx, v.base, ox, oy, N, N);
 
   switch (v.pattern) {
@@ -189,6 +191,54 @@ function drawSuit(ctx: Ctx2D, v: MaterialVisual, ox: number, oy: number): void {
   px(ctx, v.accent ?? v.light, ox + 7, oy + 5, 2, 9);
   px(ctx, v.accentLight ?? v.light, ox + 7, oy + 5, 1, 9);
   px(ctx, v.dark, ox + 3, oy + 10, 10, 1);
+}
+
+/** Where a furnace's mouth is in its 16×16 tile, so the glow can be drawn into it. */
+export const FURNACE_MOUTH = { x: 4, y: 8, w: 8, h: 6 } as const;
+
+/**
+ * A squat brick oven with a chimney and an arched mouth, standing on the tile's
+ * floor. The mouth is drawn dark; the renderer fills it with fire as it heats.
+ */
+function drawFurnace(ctx: Ctx2D, v: MaterialVisual, ox: number, oy: number): void {
+  // Chimney.
+  px(ctx, v.dark, ox + 10, oy, 4, 4);
+  px(ctx, v.base, ox + 11, oy, 2, 4);
+  // Body, with a lit top edge and staggered brick courses.
+  px(ctx, v.dark, ox + 1, oy + 3, 14, 13);
+  px(ctx, v.base, ox + 2, oy + 4, 12, 11);
+  px(ctx, v.light, ox + 2, oy + 4, 12, 1);
+  for (let row = 0; row < 3; row++) {
+    const y = oy + 7 + row * 3;
+    px(ctx, v.dark, ox + 2, y, 12, 1);
+    for (let x = 3 + (row % 2) * 3; x < 14; x += 6) px(ctx, v.dark, ox + x, y - 2, 1, 2);
+  }
+  // The arched mouth and its grate.
+  const m = FURNACE_MOUTH;
+  px(ctx, v.dark, ox + m.x, oy + m.y - 1, m.w, m.h + 1);
+  px(ctx, 'ink', ox + m.x + 1, oy + m.y, m.w - 2, m.h);
+  px(ctx, 'ink', ox + m.x, oy + m.y + 1, m.w, m.h - 1);
+  px(ctx, 'pebble', ox + m.x, oy + m.y + m.h - 1, m.w, 1);
+  px(ctx, 'slate', ox + m.x + 1, oy + m.y + m.h - 1, 1, 1);
+  px(ctx, 'slate', ox + m.x + 4, oy + m.y + m.h - 1, 1, 1);
+  // Floor stones.
+  px(ctx, v.dark, ox, oy + 15, 16, 1);
+}
+
+/**
+ * An ingot: a trapezoid bar of metal with a bright top face. Drawn in the
+ * metal's own accent colours, so a copper ingot is copper-coloured.
+ */
+export function drawIngot(ctx: Ctx2D, v: MaterialVisual, ox: number, oy: number): void {
+  const body = v.accent ?? v.base;
+  const shine = v.accentLight ?? v.light;
+  px(ctx, 'ink', ox + 1, oy + 7, 14, 6);
+  px(ctx, body, ox + 2, oy + 8, 12, 4);
+  // Top face, narrower, catching the light.
+  px(ctx, 'ink', ox + 3, oy + 5, 10, 3);
+  px(ctx, shine, ox + 4, oy + 6, 8, 2);
+  px(ctx, 'bone', ox + 5, oy + 6, 2, 1);
+  px(ctx, v.dark, ox + 2, oy + 11, 12, 1);
 }
 
 /** Background wall shown behind dug-out and cave tiles underground. */

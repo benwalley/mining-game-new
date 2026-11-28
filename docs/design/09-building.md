@@ -37,3 +37,8 @@ Colonies ask for help by showing an icon of what they need (a wall, a pump, ligh
 >
 > **Decided since (owner, 2026-11-02):** a torch can be taken back with a tap; it fades over
 > the end of its burn.
+>
+> **Decided since (owner, 2026-11-27):** **building with blocks is a minor mechanic.** Blocks
+> can still be placed, but the game isn't about building like Minecraft: the player makes
+> whole things (furnaces, gear, kiln goods) or trades for them. A furnace is placed with a tap
+> like a chest.

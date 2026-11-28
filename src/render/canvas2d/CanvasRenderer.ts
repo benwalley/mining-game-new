@@ -4,11 +4,14 @@ import type { MaterialRegistry } from '@/content/materials';
 import { palette } from '@/content/palette';
 import type { CameraTuning, HeatTuning, LightTuning } from '@/content/tuning';
 import type { LightView } from '@/game/light/LightField';
+import type { FurnaceGlow } from '@/game/furnace/FurnaceController';
+import { keyMaterial, keyVariant } from '@/game/craft/itemKey';
 import { fluidAmount, fluidType, type ChunkMirror } from '@/game/world/ChunkMirror';
 import type { FreezeFx, GhostBlock, RenderFrame, Renderer, TileTint } from '../Renderer';
 import { ChunkCache } from './ChunkCache';
 import { createSurface, type Ctx2D, type Surface } from './surface';
 import { drawPlayer } from './playerSprite';
+import { FURNACE_MOUTH, drawIngot } from './proceduralTiles';
 import { TileAtlas } from './TileAtlas';
 
 const CHUNK_PX = CHUNK_SIZE * TILE_PX;
@@ -60,7 +63,7 @@ export class CanvasRenderer implements Renderer {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly mirror: ChunkMirror,
-    materials: MaterialRegistry,
+    private readonly materials: MaterialRegistry,
     fluids: FluidRegistry,
     private readonly tuning: CameraTuning,
     crackStages: number,
@@ -167,6 +170,7 @@ export class CanvasRenderer implements Renderer {
     this.drawParticles(frame, ox, oy, tile);
     // Darkness goes over the world but under the player, who carries the lamp.
     if (frame.light) this.drawDarkness(frame.light, ox, oy, tile);
+    this.drawFurnaces(frame.furnaces, ox, oy, frame.time);
     if (frame.debug.heat) this.drawHeatmap(tx0, ty0, tx1, ty1, ox, oy);
     // Frozen time greys the world but not the player, who is the one thing still moving.
     if (frame.freeze) this.drawFreeze(frame.freeze, ox, oy, tile);
@@ -215,19 +219,94 @@ export class CanvasRenderer implements Renderer {
     ctx.fillRect(x + scale, y + (h - 1 - fill) * scale, 2 * scale, fill * scale);
   }
 
-  /** Drawn once per material at twice the tile size, crisp, and kept. */
-  tileIcon(numId: number): string {
-    let url = this.icons.get(numId);
+  /** Drawn once per item at twice the tile size, crisp, and kept. An ingot takes its metal's colours. */
+  tileIcon(key: number): string {
+    let url = this.icons.get(key);
     if (url === undefined) {
       const c = document.createElement('canvas');
       c.width = c.height = TILE_PX * 2;
       const ctx = c.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;
-      this.atlas.drawMaterial(ctx, numId, 0, 0, TILE_PX * 2);
+      const metal = this.materials.get(keyVariant(key))?.visual;
+      if (this.materials.get(keyMaterial(key))?.kind === 'ingot' && metal) {
+        const small = createSurface(TILE_PX, TILE_PX);
+        drawIngot(small.ctx, metal, 0, 0);
+        ctx.drawImage(small.canvas, 0, 0, TILE_PX * 2, TILE_PX * 2);
+      } else {
+        this.atlas.drawMaterial(ctx, keyMaterial(key), 0, 0, TILE_PX * 2);
+      }
       url = c.toDataURL();
-      this.icons.set(numId, url);
+      this.icons.set(key, url);
     }
     return url;
+  }
+
+  /**
+   * Fire in each furnace's mouth: embers when it's barely warm, through orange
+   * and gold to near white at its hottest, flickering while fuel burns. Under
+   * strain the bricks glow red-hot and cracks spread over them. Drawn after the darkness, since the fire is its own light.
+   */
+  private drawFurnaces(
+    furnaces: readonly FurnaceGlow[],
+    ox: number,
+    oy: number,
+    time: number,
+  ): void {
+    const { ctx, scale } = this;
+    const tile = TILE_PX * scale;
+    const m = FURNACE_MOUTH;
+    for (const f of furnaces) {
+      const sx = ox + f.x * tile;
+      const sy = oy + f.y * tile;
+      if (f.strain > 0) {
+        // The bricks themselves glow red-hot, pulsing faster as it nears cracking.
+        const pulse = 0.5 + 0.5 * Math.sin(time * (4 + 10 * f.strain));
+        ctx.globalAlpha = Math.min(0.75, 0.2 + 0.55 * f.strain) * (0.65 + 0.35 * pulse);
+        ctx.fillStyle = f.strain > 0.6 ? palette.lava : palette.blood;
+        ctx.fillRect(sx + 2 * scale, sy + 4 * scale, 12 * scale, 11 * scale);
+        ctx.fillRect(sx + 11 * scale, sy, 2 * scale, 4 * scale);
+      }
+      if (f.heat <= 0 && !f.burning) {
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      const flicker = f.burning ? 0.5 + 0.5 * Math.sin(time * 11 + f.x * 1.3) : 0.5;
+      const heat = Math.max(f.burning ? 0.12 : 0, f.heat);
+      const colors = [palette.blood, palette.ember, palette.lava, palette.gold, palette.bone];
+      const level = Math.min(colors.length - 1, Math.floor(heat * (colors.length - 0.01)));
+      const mx = sx + m.x * scale;
+      const my = sy + m.y * scale;
+      ctx.globalAlpha = 0.65 + 0.35 * flicker;
+      ctx.fillStyle = colors[level]!;
+      ctx.fillRect(mx + scale, my, (m.w - 2) * scale, (m.h - 1) * scale);
+      ctx.fillRect(mx, my + scale, m.w * scale, (m.h - 2) * scale);
+      // Brighter core and licking flames while it burns.
+      ctx.fillStyle = colors[Math.min(colors.length - 1, level + 1)]!;
+      if (f.burning) {
+        for (let n = 0; n < 3; n++) {
+          const lick = 0.5 + 0.5 * Math.sin(time * (8 + n * 2.3) + n * 2 + f.x);
+          const h = Math.round((1 + lick * (m.h - 3)) * scale);
+          ctx.fillRect(mx + (1 + n * 2) * scale, my + (m.h - 1) * scale - h, 2 * scale, h);
+        }
+      } else {
+        ctx.fillRect(mx + 2 * scale, my + (m.h - 3) * scale, (m.w - 4) * scale, 2 * scale);
+      }
+      // Glow spilling out of the mouth onto the bricks.
+      ctx.globalAlpha = 0.18 * heat + 0.08 * flicker * (f.burning ? 1 : 0);
+      ctx.fillStyle = palette.ember;
+      ctx.fillRect(mx - 2 * scale, my - 2 * scale, (m.w + 4) * scale, (m.h + 3) * scale);
+      // Cracks across the bricks as it strains.
+      if (f.strain > 0.2) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = f.strain > 0.6 ? palette.lava : palette.ink;
+        const steps = Math.round(f.strain * 6);
+        for (let n = 0; n < steps; n++) {
+          ctx.fillRect(sx + (3 + n) * scale, sy + (4 + ((n * 5) % 4)) * scale, scale, scale);
+          ctx.fillRect(sx + (12 - n) * scale, sy + (5 + ((n * 3) % 3)) * scale, scale, scale);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   /**

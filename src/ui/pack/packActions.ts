@@ -29,6 +29,13 @@ export interface PackActions {
   stow(key: number, n: number, into: 'chest' | 'pack'): void;
   /** Everything but the held item goes in the chest. */
   stowAll(): void;
+  closeFurnace(): void;
+  /** Puts as much of a pack stack as fits into the open furnace. */
+  furnaceLoad(key: number): void;
+  /** Takes a stack back out of the open furnace into the pack. */
+  furnaceUnload(slot: 'ore' | 'fuel' | 'out', key: number): void;
+  /** How hard the air is pushed, 0–1. */
+  furnaceDraft(draft: number): void;
   /** Craft mode: put a pack material in the first empty slot, or empty a slot. */
   craftPut(key: number): void;
   craftClearSlot(index: number): void;

@@ -19,3 +19,10 @@ export const keyVariant = (key: number): number => (key >> VARIANT_SHIFT) & MATE
 
 /** The second remembered material, or 0 for none. */
 export const keyVariant2 = (key: number): number => (key >> VARIANT2_SHIFT) & MATERIAL_MASK;
+
+/**
+ * What an item lends a part it's crafted into: an ingot gives its metal, a plain
+ * material itself. A kept part remembers this, so boots cast from copper ingots
+ * remember copper.
+ */
+export const madeOf = (key: number): number => keyVariant(key) || keyMaterial(key);

@@ -40,6 +40,8 @@ export class HeatSim {
   private readonly states = new Map<number, ChunkHeat>();
   private readonly awake = new Set<number>();
   private changed = new Map<number, DirtyRect>();
+  /** Tiles held at a temperature from outside (a furnace leaking heat): chunk key → tile → degrees. */
+  private readonly held = new Map<number, Map<number, number>>();
   private readonly condById: Float32Array;
   private readonly fluidCond: Float32Array;
   private readonly fluidTemp: Float32Array;
@@ -113,6 +115,25 @@ export class HeatSim {
     this.changed.delete(key);
   }
 
+  /**
+   * Holds a tile at a temperature, like a lava tile, until released with null.
+   * The main thread uses this for a furnace running hotter than its walls hold.
+   */
+  holdTile(x: number, y: number, degrees: number | null): void {
+    if (x < 0 || y < 0) return;
+    const key = chunkKey(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT);
+    const i = tileIndex(x & LAST, y & LAST);
+    let tiles = this.held.get(key);
+    if (degrees === null) {
+      if (!tiles?.delete(i)) return;
+      if (tiles.size === 0) this.held.delete(key);
+    } else {
+      if (!tiles) this.held.set(key, (tiles = new Map()));
+      tiles.set(i, degrees);
+    }
+    this.tileChanged(x, y);
+  }
+
   /** A tile's material or fluid changed: re-read the chunk and wake it. */
   tileChanged(x: number, y: number): void {
     if (x < 0 || y < 0) return;
@@ -168,13 +189,18 @@ export class HeatSim {
   private refresh(state: ChunkHeat): void {
     const { chunk, cond, src } = state;
     const y0 = state.cy << CHUNK_SHIFT;
+    const held = this.held.get(chunkKey(state.cx, state.cy));
     let hasSource = false;
     for (let i = 0; i < CHUNK_AREA; i++) {
       const amount = chunk.fluidAmount[i]!;
       const fluid = amount > 0 ? chunk.fluidType[i]! : 0;
       cond[i] = fluid ? this.fluidCond[fluid]! : this.condById[chunk.material[i]!]!;
       const temp = fluid ? this.fluidTemp[fluid]! : NaN;
-      if (temp === temp) {
+      const hold = held?.get(i);
+      if (hold !== undefined) {
+        src[i] = hold - this.ambientAt(y0 + (i >> CHUNK_SHIFT));
+        hasSource = true;
+      } else if (temp === temp) {
         src[i] = ((temp - this.ambientAt(y0 + (i >> CHUNK_SHIFT))) * amount) / FLUID_MAX;
         hasSource = true;
       } else {

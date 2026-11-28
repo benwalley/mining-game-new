@@ -93,6 +93,17 @@ describe('HeatSim', () => {
     expect(w.temp(1, 1)).toBe(Math.round(AMBIENT[21]!));
   });
 
+  it('holds a tile at a temperature from outside (a leaking furnace), and lets it go', () => {
+    const w = world(['#####', '#...#', '#...#', '#####'], { x: 4, y: 4 });
+    w.sim.holdTile(5, 5, 400);
+    w.run(200);
+    expect(w.temp(1, 1)).toBe(400);
+    expect(w.above(2, 1)).toBeGreaterThan(50);
+    w.sim.holdTile(5, 5, null);
+    w.run(2000);
+    expect(w.above(1, 1)).toBeLessThan(5);
+  });
+
   it('heats the air around lava, most strongly next to it, then settles', () => {
     const w = world(ROOM, { x: 2, y: 2 });
     w.run(400);

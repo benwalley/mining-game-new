@@ -25,14 +25,32 @@ describe('itemKey', () => {
 });
 
 describe('matchSlots', () => {
-  it('makes rocket boots from metal and coal, and a heat suit from rock and a lining', () => {
-    const boots = matchSlots([id('coal'), id('copper'), null], templates)!;
+  it('never lets one template hide another: every way to fill a template makes that template', () => {
+    for (const t of templates) {
+      const combos = t.parts.reduce<number[][]>(
+        (acc, part) => acc.flatMap((c) => part.accepts.map((k) => [...c, k])),
+        [[]],
+      );
+      for (const combo of combos) {
+        if (new Set(combo).size !== combo.length) continue;
+        const slots = [...combo, ...new Array<null>(3 - combo.length).fill(null)];
+        expect(matchSlots(slots, templates)?.template.key, combo.join('+')).toBe(t.key);
+      }
+    }
+  });
+
+  it('makes rocket boots from copper ingots and coal, and a heat suit from rock and a lining', () => {
+    // Raw ore won't do for a metal casing; it has to be smelted first.
+    expect(matchSlots([id('coal'), id('copper'), null], templates)).toBeNull();
+    const copperIngot = itemKey(id('ingot'), id('copper'));
+    const boots = matchSlots([id('coal'), copperIngot, null], templates)!;
     expect(boots.template.key).toBe('rocket-boots');
+    // The boots remember the metal, not the ingot.
     expect([keyVariant(boots.result), keyVariant2(boots.result)]).toEqual([
       id('copper'),
       id('coal'),
     ]);
-    expect(boots.cost.get(id('copper'))).toBe(3);
+    expect(boots.cost.get(copperIngot)).toBe(3);
     const suit = matchSlots([id('rootwood'), id('stone'), null], templates)!;
     expect(suit.template.key).toBe('heat-suit');
     expect([keyVariant(suit.result), keyVariant2(suit.result)]).toEqual([

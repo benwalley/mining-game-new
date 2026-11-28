@@ -24,6 +24,20 @@ export interface GameEvents {
   chestClosed: Record<string, never>;
   /** Things moved between the pack and a chest. */
   stowed: { key: number; count: number; into: 'chest' | 'pack' };
+  furnaceOpened: { x: number; y: number };
+  furnaceClosed: Record<string, never>;
+  /** Things put into a furnace or taken out. */
+  furnaceLoaded: { key: number; count: number };
+  /** A fuel unit caught, or the last one burned out. */
+  furnaceLit: { x: number; y: number };
+  furnaceOut: { x: number; y: number };
+  /** An ore unit became an ingot. */
+  smelted: { x: number; y: number; ingot: number };
+  /** The furnace began straining past its walls' limit (sent once per climb past the warning). */
+  furnaceStrain: { x: number; y: number };
+  /** Once a second for each burning or overheating furnace: smoke, and hissing sparks when too hot. */
+  furnaceTick: { x: number; y: number; burning: boolean; over: number; strain: number };
+  furnaceCracked: { x: number; y: number };
   /** A tap or release on a tile that can't take a block. */
   placeDenied: { x: number; y: number };
   /** Build mode began: the world stops. */

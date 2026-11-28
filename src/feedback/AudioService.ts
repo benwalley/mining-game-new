@@ -284,6 +284,54 @@ export class AudioService {
     this.noiseBurst(220, 0.8, 0.25, gain * 0.8);
   }
 
+  /** A heavy iron door swinging open on a hot box. */
+  furnaceOpen(): void {
+    this.sweep(110, 190, 0.25, 0.25);
+    this.noiseBurst(600, 2, 0.12, 0.2);
+    this.tone(330, 0.12, 0.08, 'square', 0.04);
+  }
+
+  /** Fuel catching in the furnace: a rushing whoomph that rises. */
+  furnaceLit(): void {
+    this.noiseBurst(500, 0.6, 0.55, 0.6);
+    this.sweep(90, 260, 0.4, 0.35);
+  }
+
+  /** An ingot dropping out: a bright metal clink and a lower ring. */
+  smelted(): void {
+    this.tone(1480, 0.25, 0.2, 'triangle');
+    this.tone(740, 0.35, 0.12, 'sine', 0.02);
+    this.noiseBurst(4200, 3, 0.04, 0.2);
+  }
+
+  /** The walls groaning under too much heat: a low grind and a sharp hiss. */
+  furnaceStrain(): void {
+    this.sweep(70, 45, 0.6, 0.45);
+    this.noiseBurst(5200, 0.8, 0.5, 0.35, 0.1);
+  }
+
+  /** Overheating, once a second: hissing and ticking bricks, harsher as it nears cracking. */
+  furnaceHiss(strain: number): void {
+    this.noiseBurst(this.rng.range(4500, 6000), 0.7, 0.3, 0.12 + 0.25 * strain);
+    this.crackle(0.5 + 0.5 * strain);
+  }
+
+  /** The furnace splitting apart: a hard crack, falling bricks and a deep boom. */
+  furnaceCracked(): void {
+    this.noiseBurst(2500, 0.5, 0.12, 0.9);
+    this.sweep(160, 30, 0.6, 0.9);
+    for (let n = 0; n < 4; n++) {
+      this.noiseBurst(
+        this.rng.range(400, 900),
+        1.5,
+        0.08,
+        0.35,
+        0.12 + n * this.rng.range(0.06, 0.12),
+      );
+    }
+    this.noiseBurst(5000, 0.8, 0.7, 0.3, 0.2);
+  }
+
   hurt(): void {
     this.sweep(260, 110, 0.18, 0.35);
     this.noiseBurst(420, 1, 0.08, 0.3);

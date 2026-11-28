@@ -1,3 +1,4 @@
+import type { PickFits } from '@/content/crafting';
 import type { MaterialRegistry } from '@/content/materials';
 import type { PickTuning } from '@/content/tuning';
 import type { Pack } from '../pack/Pack';
@@ -39,7 +40,7 @@ export class Pick {
   constructor(
     private readonly t: PickTuning,
     private readonly materials: MaterialRegistry,
-    private readonly fits: { head: readonly number[]; handle: readonly number[] },
+    private readonly fits: PickFits,
   ) {
     this.head = materials.require(t.startHead).numId;
     this.handle = materials.require(t.startHandle).numId;
@@ -100,11 +101,16 @@ export class Pick {
     return part === 'head' ? this.t.headCount : this.t.handleCount;
   }
 
+  /** The pack key a part of this material is paid in: metal takes ingots, not ore. */
+  payKey(material: number): number {
+    return this.fits.pay.get(material) ?? material;
+  }
+
   /** Remakes a part from a new material. A new part comes sharp. */
   upgrade(part: PickPart, material: number, pack: Pack): PickOutcome {
     if (!this.fits[part].includes(material)) return 'unfit';
     if (this[part] === material) return 'same';
-    if (!pack.take(material, this.partCost(part))) return 'short';
+    if (!pack.take(this.payKey(material), this.partCost(part))) return 'short';
     this[part] = material;
     this.wear = 0;
     this.revision++;

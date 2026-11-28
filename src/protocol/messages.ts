@@ -3,6 +3,7 @@ import type { WorldDims } from '@/core/world/constants';
 import type { SimEventKind } from '@/content/fluids';
 import type { PickSnapshot } from '@/game/craft/Pick';
 import type { ChestsSnapshot } from '@/game/pack/Chests';
+import type { FurnacesSnapshot } from '@/game/furnace/Furnaces';
 
 /**
  * Messages between the main thread (input, rendering, player) and the
@@ -10,7 +11,7 @@ import type { ChestsSnapshot } from '@/game/pack/Chests';
  * plain, structured-cloneable data so the same protocol could later be carried
  * over a network.
  */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 /** Which generator builds a world: the real layered world or the flat test world. */
 export type WorldKind = 'layered' | 'test';
@@ -42,6 +43,8 @@ export interface PlayerSnapshot {
   chests?: ChestsSnapshot;
   /** Missing in saves from before gear (v6 adds it): nothing worn. */
   gear?: GearSnapshot;
+  /** Missing in saves from before furnaces (v7 adds them): none placed. */
+  furnaces?: FurnacesSnapshot;
 }
 
 export interface WorldInfo {
@@ -50,6 +53,8 @@ export interface WorldInfo {
   dims: WorldDims;
   spawn: { x: number; y: number };
   generatorId: string;
+  /** Ambient degrees for each world row; a furnace cools toward its row's. */
+  ambient: Float32Array;
 }
 
 export type ChunkCoord = readonly [cx: number, cy: number];
@@ -123,6 +128,13 @@ export type ToSim =
     }
   /** Take a placed torch back. Answered with `torchTaken` and `tilesChanged`. */
   | { type: 'takeTorch'; x: number; y: number }
+  /**
+   * A furnace running hotter than its walls hold leaks heat: hold its tile at
+   * `degrees`, or let it go with null once it's back under.
+   */
+  | { type: 'furnaceHeat'; x: number; y: number; degrees: number | null }
+  /** A furnace cracked: open its tile and spill `molten` (a fluid id, or 0) into it. */
+  | { type: 'crackFurnace'; x: number; y: number; molten: number }
   | { type: 'playerState'; player: PlayerSnapshot }
   | { type: 'setPaused'; paused: boolean }
   /** Save everything dirty right now (page is hiding or closing). */

@@ -112,3 +112,14 @@ Crafting from nearby storage chests (within about 8 tiles) is required. Making p
 > tools would swap into it. The suit both raises the temperature where heat starts to hurt
 > (from the shell) and cuts the damage above it (from the lining). Recipes and numbers are in
 > [`docs/status.md`](../status.md).
+>
+> **Decided since (owner, 2026-11-27):** **furnaces** are crafted from materials that set the
+> heat they can hold (stone and mortar for copper; hotter metals need better walls), sized 1×1
+> for now and bigger later. Dug metal is **ore** that a furnace smelts into **ingots**, and
+> metal parts take ingots. Cooking is real time and short, and running hotter is faster. A
+> furnace pushed past its limit heats the world around it and, far enough, cracks. **Alloys**
+> (slice 6b) melt ingots together at a mix the player sets; the result is the weighted
+> average plus a twist from the world seed. The **kiln** (slice 6c) makes glass, brick and
+> fired clay for trade and later fabrication, and mixes for stronger furnaces. Molten metal
+> may later be piped between furnaces. **Quenching is dropped for now.** Slice 6a's recipe and
+> numbers are in [`docs/status.md`](../status.md).

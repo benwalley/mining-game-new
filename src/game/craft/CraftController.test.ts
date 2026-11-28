@@ -32,6 +32,7 @@ function setup() {
     recipes,
     events,
     tuning,
+    furnaceHold: () => 800,
     itemView: (key, count) => ({
       numId: key,
       name: materials.get(keyMaterial(key))?.name ?? '?',
@@ -94,15 +95,45 @@ describe('CraftController', () => {
     expect(craftView.value!.slots.every((s) => s === null)).toBe(true);
   });
 
+  it('lets a fresh player find a furnace from stone and clay, and says what it can smelt', () => {
+    const { ctl, pack } = setup();
+    pack.add(id('stone'), 6);
+    pack.add(id('clay'), 2);
+    ctl.put(id('clay'));
+    ctl.put(id('stone'));
+    const result = craftView.value!.result!;
+    expect(result.name).toBe('Furnace');
+    expect(result.affordable).toBe(true);
+    expect(result.stats).toEqual(['Holds 800°', 'Smelts tin, gold, copper, iron']);
+    ctl.make();
+    const furnace = itemKey(id('furnace'), id('stone'), id('clay'));
+    expect(pack.count(furnace)).toBe(1);
+    expect(pack.count(id('stone'))).toBe(0);
+  });
+
+  it('takes ingots in its slots, but not other crafted things', () => {
+    const { ctl, pack } = setup();
+    const ingot = itemKey(id('ingot'), id('copper'));
+    const torch = itemKey(id('torch'), id('coal'));
+    pack.add(ingot, 3);
+    pack.add(torch, 1);
+    ctl.put(torch);
+    ctl.put(ingot);
+    expect(craftView.value!.slots.map((s) => s?.numId ?? null)).toEqual([ingot, null, null]);
+  });
+
   it('sharpens and offers head upgrades from what the pack holds', () => {
     const { ctl, pack, pick, seen } = setup();
+    const ironIngot = itemKey(id('ingot'), id('iron'));
     pack.add(id('stone'), 2);
-    pack.add(id('iron'), 1);
+    pack.add(id('iron'), 5);
+    pack.add(ironIngot, 1);
     pick.wearOne();
     ctl.sharpen();
     expect(seen).toEqual(['sharpened']);
+    // Offered as the ingot it's paid in; the raw ore isn't an option.
     const options = craftView.value!.pick.head.options;
-    expect(options.map((o) => o.item.numId)).toEqual([id('iron')]);
+    expect(options.map((o) => o.item.numId)).toEqual([ironIngot]);
     expect(options[0]!.power).toBeGreaterThan(0);
     expect(options[0]!.affordable).toBe(false);
   });

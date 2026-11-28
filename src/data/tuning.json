@@ -27,12 +27,12 @@
     "stepUpSmoothTime": 0.08,
     "landSquashMinSpeed": 6,
     "landSquashTime": 0.12,
-    "gripTime": 1.0,
+    "gripTime": 1,
     "gripSlideSpeed": 0.8,
     "fallSafeSpeed": 8
   },
   "dig": {
-    "secondsPerHardness": 1.0,
+    "secondsPerHardness": 1,
     "minDigTime": 0.15,
     "crackStages": 3,
     "gateOffset": 1,
@@ -188,5 +188,25 @@
     "capacityTimesPack": 5,
     "openRangeTiles": 3,
     "holdMs": 450
+  },
+  "furnace": {
+    "openRangeTiles": 3,
+    "oreCapacity": 20,
+    "fuelCapacity": 20,
+    "outputCapacity": 40,
+    "heatPerFuel": 110,
+    "lowDraftHeat": 0.5,
+    "lavaHeatPerSide": 150,
+    "heatSeconds": 5,
+    "burnSecondsPerFuel": 2,
+    "smeltSeconds": 12,
+    "degreesPerSpeedup": 100,
+    "crackDegreeSeconds": 1500,
+    "strainRecoverPerSecond": 0.05,
+    "strainWarnAt": 0.25,
+    "leakScale": 3,
+    "heatSendEverySeconds": 0.5,
+    "heatSendStep": 10,
+    "hotToTouch": 60
   }
 }

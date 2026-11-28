@@ -11,6 +11,10 @@ import { Player } from '../player/Player';
 import { ChunkMirror } from '../world/ChunkMirror';
 import { itemKey } from '../craft/itemKey';
 import { Gear } from '../gear/Gear';
+import { loadFluids } from '@/content/fluids';
+import { furnaceView, type PackItemView } from '@/ui/stores/gameStore';
+import { FurnaceController } from '../furnace/FurnaceController';
+import { Furnaces } from '../furnace/Furnaces';
 import { Chests } from './Chests';
 import { MODES, type Mode } from './modes';
 import { Pack } from './Pack';
@@ -45,10 +49,29 @@ function setup(dirtCount = 5) {
   const chests = new Chests({ ...tuning.pack, hardLimit: 1 }, weightOf);
   pack.add(dirt, dirtCount);
   pack.select(dirt);
+  const furnaces = new Furnaces(
+    tuning.furnace,
+    (walls, mortar) => ({ walls, mortar, hold: 800, w: 1, h: 1 }),
+    () => 20,
+  );
+  const furnace = new FurnaceController({
+    tuning: tuning.furnace,
+    materials,
+    fluids: loadFluids(materials),
+    furnaces,
+    rules: { fuelOf: () => 0, meltOf: () => null, ingotOf: (k) => k },
+    pack,
+    mirror,
+    sim,
+    events,
+    ambientAt: () => 20,
+    body: () => ({ x: Math.floor(player.x), y: Math.floor(player.y - player.h / 2) }),
+    itemView: (key, count): PackItemView => ctl.itemView(key, count),
+  });
   const pauses: boolean[] = [];
   const modes: Mode[] = [];
   const clock = { now: 0 };
-  const ctl = new PackController({
+  const ctl: PackController = new PackController({
     tuning: tuning.placing,
     materials,
     mirror,
@@ -57,6 +80,8 @@ function setup(dirtCount = 5) {
     player,
     pack,
     chests,
+    furnaces,
+    furnace,
     gear: new Gear(materials, { ...tuning, heatDamageFrom: tuning.vitals.heatDamageFrom }),
     chestRange: tuning.chest.openRangeTiles,
     liquidAt: () => false,
@@ -86,6 +111,8 @@ function setup(dirtCount = 5) {
     build,
     placeTiles,
     chests,
+    furnaces,
+    furnace,
   };
 }
 
@@ -443,6 +470,27 @@ describe('PackController items in dig mode', () => {
     expect(pack.count(itemKey(torch, coal))).toBe(1);
     ctl.torchTaken(4, 9, coal, true);
     expect(pack.count(itemKey(torch, coal))).toBe(1);
+  });
+
+  it('places a furnace that remembers its walls and mortar, opens it live, and undo takes it back', () => {
+    const { ctl, pack, furnaces, furnace, pauses, placeTiles } = setup();
+    const stone = materials.require('stone').numId;
+    const clay = materials.require('clay').numId;
+    const key = itemKey(materials.require('furnace').numId, stone, clay);
+    pack.add(key, 1);
+    pack.select(key);
+    ctl.tapWorld(at(4), at(9));
+    expect(placeTiles()).toHaveLength(1);
+    expect(furnaces.get(4, 9)?.spec).toMatchObject({ walls: stone, mortar: clay });
+    ctl.tapWorld(at(4), at(9));
+    expect(furnace.isOpen).toBe(true);
+    expect(furnaceView.value?.name).toBe('Stone furnace');
+    // Unlike a chest, the furnace sheet leaves the world running.
+    expect(pauses.at(-1) ?? false).toBe(false);
+    furnace.close();
+    ctl.undo();
+    expect(furnaces.get(4, 9)).toBeUndefined();
+    expect(pack.count(key)).toBe(1);
   });
 
   it('freezes the world in craft mode', () => {

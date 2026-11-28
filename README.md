@@ -55,6 +55,13 @@ flat test world instead (each keeps its own save).
   second finger while the first one moves). A bar beside the mole shows the thrust left; it
   refills on the ground or on a wall. Wear gear from the full pack's gear row, or tap it in
   the fan.
+- **Furnaces:** craft one from 6 wall stone and 2 clay mortar, hold it, and tap a floor tile
+  in dig mode to set it down. Tap it (within 3 tiles) to open its panel along the bottom of
+  the screen; time keeps running. Tap ore or fuel in the strip at the bottom to load all of
+  it, tap a slot to take it back, and tap the ingots to take them. The **Air** slider runs the
+  fire hotter and faster. The gauge shows the ore's melting point in gold and the walls' limit
+  in red; past that the furnace leaks heat into the world, its bricks glow red, and if it
+  stays too hot it cracks and spills its metal. Dig it up once it's empty and out.
 - **Desktop:** arrows or WASD to move and dig, Up or Space to jump. Mouse drag works like
   touch. `` ` `` toggles the debug overlay, `G` the tile grid, `L` darkness, `H` the heat
   map (every tile colored by temperature; the overlay's "heat" button on phones), `[` and `]`
@@ -258,7 +265,8 @@ save format didn't change.
 **Phase 2, slice 5 (done):** gear (`src/game/gear/`). Two new
 templates in `crafting.json`: **rocket boots** (casing: 3 of a metal, core: 2 coal or ember
 crystal) and the **heat suit** (shell: 4 of clay, stone, slate, mudstone, basalt, obsidian,
-elderstone, copper or iron; lining: 2 of spore-silk, rootwood, glowcap or clay). Both keep both
+elderstone, copper or iron; lining: 2 of spore-silk, rootwood, glowcap or clay; since slice 6a
+metal takes ingots and clay is no longer a lining). Both keep both
 materials on the item: `itemKey` now has a second variant above bit 20, so old torch keys are
 unchanged, and templates say which parts they keep with `keeps`. Gear is a new material kind
 (numIds 26 and 27, `gearSlot` air or body) that's worn, never placed or held. `Gear` holds one
@@ -279,6 +287,42 @@ a heavy thump and a dust burst. The boots draw over the claws with flame jets wh
 throw exhaust; the suit is an apron in its shell's colour with a stripe of the lining; both
 have pack icons. Sounds: ignition, a looping roar, a sputter when empty, a click when the meter
 is full, a clank when gear goes on.
+
+**Phase 2, slice 6a (done):** the furnace and ingots (`src/game/furnace/`). Dug metal is now
+ore: copper, tin, iron, gold and starsilver are named "… ore" and carry `metalName`, and every
+metal part (pick heads and handles, boot casings, metal chests and suit shells) takes
+**ingots** instead, written `"ingot:copper"` in `crafting.json`. An ingot is material 29, kind
+`ingot`, whose pack key remembers its metal (`itemKey(ingot, metal)`); it weighs what the metal
+weighs, draws in the metal's colours, and is never held. A kept part remembers what it's made
+of (`madeOf`), so boots cast from copper ingots still remember copper and old boots are
+unchanged. The pick pays for metal parts in ingots (`PickFits.pay`). The **furnace** (material
+28, kind `furnace`) is a template of walls ×6 (stone, slate, mudstone, basalt, obsidian,
+elderstone or quartz) and mortar ×2 (clay), and remembers both. Its **hold**, the hottest it
+runs safely, is the parts' heat limits averaged by count × 100°: stone and clay 800°, basalt
+875°, obsidian or elderstone 950°. Clay left the heat suit's lining so stone and clay make a
+furnace, and a test now checks that no recipe can hide another. `Furnace` is the pure model:
+one ore stack, one fuel stack and the ingots out. A burning fuel unit pulls its temperature
+toward ambient + fuel × 110° × (0.5 + 0.5 × air), plus 150° for each side touching lava or
+molten metal, with a 5 s lag. Each unit burns fuel × 2 s at 50% air (faster with more). At or
+over an ore's melting point (heat limit × 100°) it makes one ingot per (12 s ÷ (1 + degrees
+over ÷ 100)). Over the hold it strains at degrees-over ÷ 1500 per second and recovers at
+5% a second once back under, and it cracks at full strain. `Furnaces` keeps them by tile, on
+the main thread like chests, and saves with the player (`SAVE_VERSION` 7). `FurnaceController`
+steps every furnace whenever the world runs (so they cook while you walk away), runs the
+sheet, and sends `furnaceHeat` (the tile held at ambient + 3 × degrees over, through the new
+`HeatSim.holdTile`) and `crackFurnace` (the tile opens, and molten metal of whatever was inside
+spills into it) to the sim (`PROTOCOL_VERSION` 13). `WorldInfo` now carries the ambient rows.
+A furnace can be dug only when it's empty and out, and comes back with its walls and mortar.
+The sheet (`FurnaceSheet.tsx`) is a bottom panel that doesn't stop time: a temperature gauge
+with the melting point, the walls' limit, a hatched danger zone and an arrow showing where the
+fire is heading, a strain bar, the Air slider, the three slots with a progress bar and seconds
+per ingot, and a strip of the pack's ores and fuels. In the world the furnace is a brick oven
+with a chimney; its mouth fills with fire from dull red to near white and gives off real light
+through `LightField.setGlows`, smoke rises from the chimney while it burns, and under strain
+the bricks glow red and crack. Sounds: a door clank on opening, a whoomph when fuel catches, a
+clink and sparks per ingot, a groan at the strain warning, hissing and red sparks each second
+it's too hot, and a crack with flying bricks when it breaks. Numbers are in `tuning.json`
+`furnace`.
 
 Not built yet (later phases): creatures, world traits, the world list,
 the service worker/PWA, and cavern camera zoom.

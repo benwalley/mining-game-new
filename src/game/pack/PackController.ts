@@ -22,6 +22,8 @@ import { fluidAmount, fluidType, type ChunkMirror } from '../world/ChunkMirror';
 import type { Point } from './fanLayout';
 import { DEFAULT_MODE, freezesWorld, MODES, type Mode } from './modes';
 import { storeAll, transfer, type Chests } from './Chests';
+import type { FurnaceController } from '../furnace/FurnaceController';
+import type { Furnaces } from '../furnace/Furnaces';
 import type { Pack } from './Pack';
 import { PackGesture } from './PackGesture';
 import {
@@ -42,6 +44,8 @@ export interface PackControllerDeps {
   player: Player;
   pack: Pack;
   chests: Chests;
+  furnaces: Furnaces;
+  furnace: FurnaceController;
   gear: Gear;
   /** How far from the body a chest can be opened, in tiles. */
   chestRange: number;
@@ -54,7 +58,8 @@ export interface PackControllerDeps {
   /** How wide a tile is on screen, in CSS pixels. */
   tilePx(): number;
   /** A material's tile as an image URL, for the UI. */
-  iconOf(numId: number): string;
+  /** An item's icon by pack key (an ingot's depends on its metal). */
+  iconOf(key: number): string;
   /** The fan, the full pack or build mode started or stopped freezing the world. */
   onPausedChange(paused: boolean): void;
   onModeChange(mode: Mode, from: Mode): void;
@@ -192,14 +197,20 @@ export class PackController {
 
   /**
    * A tap on the world. In build mode it places whatever is held, or flashes where
-   * it can't. In dig mode it opens a chest in reach, takes back a torch in reach,
-   * or places a held torch or chest; with a block held it does nothing, since
-   * blocks go down in build mode.
+   * it can't. In dig mode it opens a chest or furnace in reach, takes back a torch
+   * in reach, or places a held torch, chest or furnace; with a block held it does
+   * nothing, since blocks go down in build mode.
    */
   tapWorld(cssX: number, cssY: number): void {
     if (this.isPaused && !this.building) return;
     const t = this.d.tileAt(cssX, cssY);
     if (this.building) return this.tryPlace(t.x, t.y);
+    if (this.d.furnaces.get(t.x, t.y) && this.isKindAt(t.x, t.y, 'furnace')) {
+      if (this.d.furnace.inReach(t.x, t.y)) return this.d.furnace.openAt(t.x, t.y);
+      this.flash = { x: t.x, y: t.y, until: this.now() + FLASH_MS };
+      this.d.events.emit('placeDenied', t);
+      return;
+    }
     if (this.d.chests.get(t.x, t.y) && this.isChestTile(t.x, t.y)) {
       if (this.chestInRange(t.x, t.y)) return this.openChest(t.x, t.y);
       this.flash = { x: t.x, y: t.y, until: this.now() + FLASH_MS };
@@ -268,15 +279,21 @@ export class PackController {
     mirror.setMaterial(u.x, u.y, materials.air.numId);
     pack.add(u.key);
     if (this.kindOf(u.key) === 'chest') this.d.chests.remove(u.x, u.y);
+    if (this.kindOf(u.key) === 'furnace') this.d.furnace.removed(u.x, u.y);
     events.emit('unplaced', { x: u.x, y: u.y, material });
     this.reachStale = true;
   }
 
   /** The sim refused a placement: it goes back in the pack, and can't be undone. */
   refund(x: number, y: number, material: number, variant: number): void {
-    const key = itemKey(material, variant);
+    const furnace = this.kindOf(material) === 'furnace' ? this.d.furnaces.get(x, y) : undefined;
+    // A furnace remembers two materials; the sim only heard about one.
+    const key = furnace
+      ? itemKey(material, furnace.spec.walls, furnace.spec.mortar)
+      : itemKey(material, variant);
     this.d.pack.add(key);
     if (this.kindOf(key) === 'chest') this.d.chests.remove(x, y);
+    if (furnace) this.d.furnace.removed(x, y);
     if (this.last && this.last.x === x && this.last.y === y) this.clearUndo();
     this.reachStale = true;
   }
@@ -373,7 +390,11 @@ export class PackController {
   }
 
   private isChestTile(x: number, y: number): boolean {
-    return this.kindOf(this.d.mirror.materialAt(x, y)) === 'chest';
+    return this.isKindAt(x, y, 'chest');
+  }
+
+  private isKindAt(x: number, y: number, kind: string): boolean {
+    return this.kindOf(this.d.mirror.materialAt(x, y)) === kind;
   }
 
   /** Within reach to open a chest or take a torch. */
@@ -469,6 +490,9 @@ export class PackController {
     pack.take(held);
     mirror.setMaterial(x, y, material);
     if (this.kindOf(held) === 'chest') this.d.chests.create(x, y);
+    if (this.kindOf(held) === 'furnace') {
+      this.d.furnaces.create(x, y, keyVariant(held), keyVariant2(held));
+    }
     sim.send({ type: 'placeTile', x, y, material, variant: keyVariant(held) });
     events.emit('placed', { x, y, material });
     // Only the last thing placed can be undone.
@@ -548,6 +572,20 @@ export class PackController {
     const { materials } = this.d;
     const m = materials.get(keyMaterial(key));
     const base = m?.visual?.base;
+    if (m?.kind === 'ingot') {
+      // An ingot is its metal: "Copper ingot", in the metal's colour and weight.
+      const metal = materials.get(keyVariant(key));
+      return {
+        numId: key,
+        name: `${metal?.metalName ?? metal?.name ?? '?'} ingot`,
+        color: palette[metal?.visual?.accent ?? metal?.visual?.base ?? 'iron'],
+        icon: this.d.iconOf(key),
+        count,
+        unitWeight: metal?.weight ?? 0,
+        wearable: false,
+        stats: null,
+      };
+    }
     const of = [keyVariant(key), keyVariant2(key)]
       .map((v) => (v ? materials.get(v)?.name.toLowerCase() : undefined))
       .filter(Boolean);

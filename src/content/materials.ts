@@ -14,14 +14,16 @@ export type TilePattern =
   | 'torch'
   | 'chest'
   | 'boots'
-  | 'suit';
+  | 'suit'
+  | 'furnace'
+  | 'ingot';
 
 /**
- * How a material is used: blocks are placed in build mode, torches and chests
- * with a tap, and gear is worn, never placed.
+ * How a material is used: blocks are placed in build mode, torches, chests and
+ * furnaces with a tap, gear is worn, and ingots are only carried and crafted.
  */
-export type MaterialKind = 'block' | 'torch' | 'chest' | 'gear';
-const KINDS: readonly MaterialKind[] = ['block', 'torch', 'chest', 'gear'];
+export type MaterialKind = 'block' | 'torch' | 'chest' | 'furnace' | 'gear' | 'ingot';
+const KINDS: readonly MaterialKind[] = ['block', 'torch', 'chest', 'furnace', 'gear', 'ingot'];
 
 /** Where gear is worn: `air` holds the tool a tap in the air fires (rocket boots). */
 export type GearSlotKind = 'air' | 'body';
@@ -57,6 +59,8 @@ export interface MaterialDef {
   kind: MaterialKind;
   /** Set for gear only. */
   gearSlot: GearSlotKind | null;
+  /** Set for ores: the name of the metal they smelt into ("Copper"). */
+  metalName: string | null;
   visual: MaterialVisual | null;
 }
 
@@ -74,6 +78,8 @@ const PATTERNS: readonly TilePattern[] = [
   'chest',
   'boots',
   'suit',
+  'furnace',
+  'ingot',
 ];
 
 /** Lookup of all materials by numeric id and by key. */
@@ -171,6 +177,7 @@ export function loadMaterials(): MaterialRegistry {
       light: 'light' in raw ? Number(raw.light) : 0,
       kind,
       gearSlot,
+      metalName: 'metalName' in raw ? String(raw.metalName) : null,
       visual: parseVisual(raw),
     };
   });

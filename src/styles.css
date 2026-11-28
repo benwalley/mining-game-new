@@ -1030,3 +1030,248 @@ body {
     box-shadow: 0 0 14px rgba(184, 240, 112, 0.55);
   }
 }
+
+/* The furnace: a panel along the bottom, so the world (and the fire) stays in view above. */
+.sheet.furnace-sheet {
+  top: auto;
+  max-height: 56%;
+  gap: 10px;
+  overflow-y: auto;
+  border-top: 2px solid #5a3a28;
+  border-radius: 14px 14px 0 0;
+  background: rgba(20, 13, 12, 0.95);
+  transition: border-color 0.2s;
+}
+
+.sheet.furnace-sheet.danger {
+  border-top-color: #e04a2a;
+  animation: furnace-alarm 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes furnace-alarm {
+  from {
+    box-shadow: 0 -4px 18px rgba(224, 74, 42, 0.15);
+  }
+  to {
+    box-shadow: 0 -6px 26px rgba(224, 74, 42, 0.55);
+  }
+}
+
+.furnace-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.furnace-status {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--fog);
+}
+
+.furnace-sheet.danger .furnace-status {
+  color: #ff8a5a;
+}
+
+.furnace-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gauge-read {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.gauge-read b {
+  font-size: 26px;
+}
+
+.gauge-read small {
+  color: var(--fog);
+  font-size: 13px;
+}
+
+.gauge-bar {
+  position: relative;
+  height: 18px;
+  margin-bottom: 16px;
+  border-radius: 4px;
+  background: #241c1f;
+}
+
+.gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  transition: width 0.15s linear;
+}
+
+.gauge-danger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(224, 74, 42, 0.45) 0 5px,
+    rgba(224, 74, 42, 0.15) 5px 10px
+  );
+}
+
+.gauge-melt,
+.gauge-hold {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #e8c048;
+}
+
+.gauge-hold {
+  background: #e04a2a;
+}
+
+.gauge-melt span,
+.gauge-hold span {
+  position: absolute;
+  top: 100%;
+  margin-top: 2px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  white-space: nowrap;
+  color: #e8c048;
+}
+
+.gauge-hold span {
+  color: #ff8a5a;
+}
+
+.gauge-target {
+  position: absolute;
+  top: -8px;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--bone);
+  transition: left 0.15s;
+}
+
+.gauge-strain {
+  height: 6px;
+  border-radius: 3px;
+  background: #3a1d1d;
+  overflow: hidden;
+}
+
+.gauge-strain div {
+  height: 100%;
+  background: #e04a2a;
+}
+
+.furnace-air {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.furnace-air b {
+  min-width: 44px;
+  text-align: right;
+  font-size: 13px;
+}
+
+.furnace-air input[type='range'] {
+  flex: 1;
+  height: 44px;
+  margin: 0;
+  accent-color: #e8742a;
+  touch-action: none;
+}
+
+.furnace-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 8px;
+}
+
+.furnace-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 84px;
+  padding: 6px 8px;
+  border: 1px solid #3a3036;
+  border-radius: 10px;
+  background: #18131a;
+}
+
+.furnace-slot > small {
+  color: var(--fog);
+  font-size: 11px;
+}
+
+.furnace-slot.lit {
+  border-color: #e8742a;
+  box-shadow: inset 0 -10px 18px rgba(232, 116, 42, 0.25);
+}
+
+.furnace-slot.out {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+
+.furnace-slot.out > small {
+  width: 100%;
+}
+
+.sheet button.furnace-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.furnace-empty {
+  font-size: 12px;
+  color: #8a8290;
+}
+
+.furnace-note {
+  color: #e8c048;
+  font-size: 11px;
+}
+
+.furnace-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: #2f2a33;
+  overflow: hidden;
+}
+
+.furnace-progress div {
+  height: 100%;
+  background: #e8c048;
+}
+
+.furnace-pack {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  touch-action: pan-x;
+  padding-bottom: 2px;
+}
+
+.furnace-pack .furnace-item {
+  flex: none;
+  max-width: 170px;
+}

@@ -11,12 +11,9 @@ built.
   simulation zones and save hardening (5), heat with warnings only (6). Slice 3, falling sand
   and cave-ins, was built and then removed: nothing in the world falls.
 
-## Outstanding from phase 1
+Phase 1's gate: the owner called it good on 2026-11-27 without the phone bench run.
 
-- **The 60 fps phone run.** The owner still needs to run **bench** in the debug overlay on a
-  phone (test world) and send the screenshot. Phase 1's gate isn't formally passed until then.
-
-## Phase 2, Hands (slices 1, 2, 4 and 5 done; slice 3 dropped; slice 6 next)
+## Phase 2, Hands (slices 1, 2, 4, 5 and 6a done; slice 3 dropped; slice 6b next)
 
 Planned slices, in order:
 
@@ -29,7 +26,11 @@ Planned slices, in order:
    do damage. Torches can be dug back up and dim near the end.
 5. **Gear (done):** rocket boots and the heat suit, worn from a gear row.
    The parachute was left for later. Long falls now hurt.
-6. **Furnace, kiln and quenching:** processing stations and process quality.
+6. **Furnace, kiln and alloys**, split in three (quenching is dropped for now):
+   - **6a, the furnace and ingots (done):** see below.
+   - **6b, alloys (next):** melt ingots together at a mix the player sets, with a twist from
+     the world seed.
+   - **6c, the kiln:** glass, brick, fired clay and mixes for stronger furnace walls.
 
 ### Decided before slice 4 (owner, 2026-11-02)
 
@@ -254,12 +255,92 @@ the cap with the meter half used, the drop back costing 22 hp, the meter refilli
 and the flame and exhaust art mid-boost. Not checked: none of it on a phone, so not how a thumb
 tap in the air feels, or the roar and other new sounds (no audio in the pane).
 
-### Questions to ask before slice 6 (furnace, kiln and quenching)
+### Decided for slice 6 (owner, 2026-11-27)
 
-- The furnace: what it's built from, how it's placed (a block, or a 2×2), and what it burns.
-- Smelting: which ores need it (copper and iron already work raw for crafting), what an ingot
-  adds over raw ore, and how the heat band shows to the player.
-- The kiln: clay into brick, sand into glass. Is that this slice, and what are brick and glass for?
-- Quenching: hot metal into water raises toughness. Is that a step on crafted items (the pick,
-  the boots) or on ingots?
-- The slice 5 choices above: boots strength and meter, fall damage, suit numbers, recipes.
+- **Building with blocks is minor.** You can still place blocks, but the game isn't about
+  building like Minecraft. The player makes whole things, or trades for them.
+- **Furnaces are made from materials that set the heat they can take.** Stone and mortar can
+  melt copper; hotter metals need better walls. **Size is flexible:** 1×1 by default, and late
+  in the game a big one (say 5×10) for huge pieces. Keep the code open to that.
+- **Ingots are needed for metal.** Dug metal is ore; the furnace smelts it into ingots, and
+  metal parts take ingots.
+- **Cooking is real time and short,** and there are ways to speed it up.
+- **A furnace holds its heat up to a point.** Past it, it heats the world; far past it, it
+  breaks, and you need a better furnace.
+- **Alloys:** smelting joins ingots into new metals that might be strong, weak or brittle.
+  The result is the weighted average plus a twist from the world seed, with "basically
+  unending possibilities" and a percentage mix the player sets with sliders.
+- **The kiln** makes glass, brick, fired clay and more, to trade or for later fabrication.
+  Kiln mixes at set ratios could make stronger furnaces.
+- **Later:** pipe molten metal from one furnace to another with the right tools.
+- **No quenching for now.**
+
+### What slice 6a built, and choices made for the owner to check
+
+The README's Status section has the detail and the formulas. Choices made without asking, to
+overrule freely:
+
+- **The split:** slice 6 became 6a (furnace and ingots), 6b (alloys) and 6c (kiln), each
+  with an owner check.
+- **The recipe:** a furnace is 6 wall stone (stone, slate, mudstone, basalt, obsidian,
+  elderstone or quartz) and 2 clay mortar. Its safe limit is the parts' heat limits averaged
+  by count: stone and clay hold 800° (tin, gold, copper and iron), obsidian and clay 950°
+  (starsilver too). Clay mortar caps every furnace until the kiln makes better mortar.
+- **Clay is no longer a heat-suit lining,** because stone and clay would otherwise make a
+  suit, never a furnace. A test now catches any recipe hiding another.
+- **The fire:** heat comes from the fuel (110° per fuel point at full air: rootwood up to
+  about 550°, coal about 1000°, ember crystal 1100°) and the **Air** slider (half the heat at
+  0%, all of it at 100%; more air also burns fuel faster). Lava or molten metal touching it
+  adds up to 150° a side, even with no fuel. It warms over about 5 s.
+- **Speeding it up:** hotter runs faster: one ingot takes 12 s at the melting point, and
+  each 100° over that adds another 12 s worth of speed. Copper on coal at 60% air: the first
+  ingot about 12 s after lighting, then about 3.5 s each. So the speed-ups are more air,
+  hotter fuel, lava beside it, and better walls that let you run hotter without cracking.
+- **Too hot:** past its limit the furnace strains (the bar fills in about 12 s at full air
+  on coal in stone walls), leaks heat that warms the tiles around it (the mole beside it gets
+  hot), and its bricks glow red. A warning toast and a groan come at a quarter strain. At full
+  strain it cracks: the tile opens, the ore or ingots inside spill as one tile of molten
+  metal (which sets into a lump you can dig back), and the fuel is lost.
+- **The panel doesn't stop time,** unlike the chest, so you can watch the fire climb and
+  pump the air live. It closes if you walk more than 5 tiles away.
+- **Loading:** a tap loads the whole stack (up to 20 ore and 20 fuel), and tapping a slot
+  takes it back. One kind of ore and one of fuel at a time, up to 40 ingots out.
+- **Furnaces cook while you're away** (they run on the main thread with the pack, like
+  chests), but not while the game is closed.
+- **Old saves:** raw copper and iron already in a pack stay as ore. Picks and boots already
+  made from metal keep working.
+
+Checked in a headless phone-sized browser (test world): crafting a furnace from stone and
+clay through the craft sheet ("Holds 800° · Smelts tin, gold, copper, iron"), placing it with
+a tap, opening it, loading copper ore and coal, the temperature climbing to the first ingot,
+taking ingots, pushing to 100% air until it strained and cracked with the toast, pulling the
+coal back out, and the boots recipe matching copper ingots. Tests cover the furnace model,
+the store, digging a furnace back up, the sim holding a tile hot, and the recipe changes.
+**Not checked:** none of it on a phone; the new sounds (no audio in headless); the furnace's
+light underground (it was tried on the surface in daylight); a crack's molten spill setting.
+
+### Decided for slice 6b, alloys (owner, 2026-11-28)
+
+- **Any number of metals can go into a mix,** but past 2 or 3 it's much harder to land on one
+  that works, as in real life. The mix is set with **sliders that sum to 100%**.
+- **An alloy is made in one furnace** loaded with several ingot kinds, run hot enough for
+  the hottest metal's melting point.
+- **The twists aren't settled yet.** They'll move properties like strength, weight and
+  conductivity; the full list is still open.
+- **Players can name an alloy and save its recipe if they choose.** Nothing is saved
+  automatically.
+
+- **Twists (owner agreed 2026-11-28):** start from the properties materials already have
+  (strength/hardness, toughness, weight, conductivity, heat limit). The world seed nudges each
+  property for each combination of metals, and each combination has a hidden best ratio
+  where its twist is strongest, fading away from it. More kinds of twist can be added later as data.
+- **Why more metals is harder (owner agreed 2026-11-28):** with 2 metals the best ratio is
+  easy to find. Each extra metal narrows it, and a mix that misses comes out brittle (low
+  toughness). Mixes of 4 or 5 metals are usually junk, occasionally great.
+
+### Still to ask before slice 6b (alloys)
+
+- **What alloys are for right now:** pick heads, boot casings and suit shells use them as a
+  metal. Anything else in 6b?
+- **The 6a choices above:** the furnace recipe, the heat and speed numbers, the crack
+  penalty, and the panel staying live.

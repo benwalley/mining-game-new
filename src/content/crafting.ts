@@ -1,11 +1,12 @@
 import craftingData from '@/data/crafting.json';
+import { itemKey } from '@/game/craft/itemKey';
 import type { MaterialRegistry } from './materials';
 
 export interface PartDef {
   key: string;
   name: string;
   count: number;
-  /** Material numIds that fit this part. */
+  /** Pack keys that fit this part: plain materials, or ingots of a metal. */
   accepts: readonly number[];
 }
 
@@ -25,12 +26,35 @@ export interface TemplateDef {
 export interface CraftingData {
   slots: number;
   templates: readonly TemplateDef[];
-  pick: { head: readonly number[]; handle: readonly number[] };
+  pick: PickFits;
 }
+
+export interface PickFits {
+  /** Materials a part can be made of. */
+  head: readonly number[];
+  handle: readonly number[];
+  /** What a material is paid in, where that isn't the material itself (metal parts take ingots). */
+  pay: ReadonlyMap<number, number>;
+}
+
+const INGOT_PREFIX = 'ingot:';
 
 /** Parses the bundled crafting data, resolving material keys to numIds. */
 export function loadCrafting(materials: MaterialRegistry): CraftingData {
-  const ids = (keys: readonly string[]) => keys.map((k) => materials.require(k).numId);
+  const ingot = materials.require('ingot').numId;
+  /** "stone" is plain stone; "ingot:copper" is a copper ingot. */
+  const key = (name: string) =>
+    name.startsWith(INGOT_PREFIX)
+      ? itemKey(ingot, materials.require(name.slice(INGOT_PREFIX.length)).numId)
+      : materials.require(name).numId;
+  const ids = (names: readonly string[]) => names.map(key);
+  const pay = new Map<number, number>();
+  const fits = (names: readonly string[]) =>
+    names.map((name) => {
+      const material = materials.require(name.replace(INGOT_PREFIX, '')).numId;
+      if (name.startsWith(INGOT_PREFIX)) pay.set(material, key(name));
+      return material;
+    });
   const templates = craftingData.templates.map((raw): TemplateDef => {
     const parts = raw.parts.map((p) => ({ ...p, accepts: ids(p.accepts) }));
     const keeps: readonly string[] = ('keeps' in raw ? raw.keeps : undefined) ?? [];
@@ -53,6 +77,6 @@ export function loadCrafting(materials: MaterialRegistry): CraftingData {
   return {
     slots: craftingData.slots,
     templates,
-    pick: { head: ids(craftingData.pick.head), handle: ids(craftingData.pick.handle) },
+    pick: { head: fits(craftingData.pick.head), handle: fits(craftingData.pick.handle), pay },
   };
 }
