@@ -123,3 +123,11 @@ Crafting from nearby storage chests (within about 8 tiles) is required. Making p
 > fired clay for trade and later fabrication, and mixes for stronger furnaces. Molten metal
 > may later be piped between furnaces. **Quenching is dropped for now.** Slice 6a's recipe and
 > numbers are in [`docs/status.md`](../status.md).
+>
+> **Decided since (owner, 2026-11-28):** an alloy can have **any number of metals**, but past
+> two or three a good result is much harder to find, as in real life. The mix is set with
+> **sliders that sum to 100%** in one furnace, which must reach the hottest metal's melting
+> point. Each combination has a hidden best ratio from the world seed where its twist (to
+> strength, toughness, weight, heat limit, conductivity) is strongest; the spot narrows with
+> each metal past two, and a mix of three or more that misses it is brittle. Players can
+> **name an alloy and save its mix**; nothing is saved automatically.

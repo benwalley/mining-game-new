@@ -38,6 +38,15 @@ export interface GameEvents {
   /** Once a second for each burning or overheating furnace: smoke, and hissing sparks when too hot. */
   furnaceTick: { x: number; y: number; burning: boolean; over: number; strain: number };
   furnaceCracked: { x: number; y: number };
+  /** An alloy ingot came out of a furnace, and how well mixed it was. */
+  alloyCast: {
+    x: number;
+    y: number;
+    ingot: number;
+    quality: 'excellent' | 'good' | 'ordinary' | 'brittle';
+  };
+  /** The player named an alloy and saved its mix. */
+  alloyNamed: { alloy: number };
   /** A tap or release on a tile that can't take a block. */
   placeDenied: { x: number; y: number };
   /** Build mode began: the world stops. */

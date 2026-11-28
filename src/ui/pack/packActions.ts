@@ -33,7 +33,14 @@ export interface PackActions {
   /** Puts as much of a pack stack as fits into the open furnace. */
   furnaceLoad(key: number): void;
   /** Takes a stack back out of the open furnace into the pack. */
-  furnaceUnload(slot: 'ore' | 'fuel' | 'out', key: number): void;
+  furnaceUnload(slot: 'ore' | 'fuel' | 'metals' | 'out', key: number): void;
+  /** Slides one metal's share of the mix (whole percent); the others make room. */
+  furnaceShare(key: number, pct: number): void;
+  /** Sets the mix from a saved recipe. */
+  furnaceRecipe(name: string): void;
+  /** Names an alloy and saves its mix; or forgets a saved mix. */
+  nameAlloy(alloy: number, name: string): void;
+  forgetRecipe(name: string): void;
   /** How hard the air is pushed, 0–1. */
   furnaceDraft(draft: number): void;
   /** Craft mode: put a pack material in the first empty slot, or empty a slot. */

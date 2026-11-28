@@ -1043,6 +1043,11 @@ body {
   transition: border-color 0.2s;
 }
 
+/* The panel scrolls when it's full; its parts never squash. */
+.sheet.furnace-sheet > * {
+  flex-shrink: 0;
+}
+
 .sheet.furnace-sheet.danger {
   border-top-color: #e04a2a;
   animation: furnace-alarm 0.6s ease-in-out infinite alternate;
@@ -1274,4 +1279,184 @@ body {
 .furnace-pack .furnace-item {
   flex: none;
   max-width: 170px;
+}
+
+/* Alloys: the crucible, a slider per metal, and the result card. */
+.crucible-count {
+  font-size: 15px;
+}
+
+.sheet button.mix-take {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 6px;
+}
+
+.furnace-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid #3a3036;
+  border-radius: 10px;
+  background: #18131a;
+}
+
+.mix-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.mix-name {
+  width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mix-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  touch-action: none;
+}
+
+.mix-row b {
+  min-width: 40px;
+  text-align: right;
+}
+
+.mix-sum {
+  font-size: 12px;
+  color: var(--fog);
+}
+
+.mix-sum b {
+  color: #e8c048;
+}
+
+.mix-recipes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.recipe-chip {
+  display: inline-flex;
+}
+
+.sheet .recipe-chip button {
+  min-height: 36px;
+  border-color: #6a5a30;
+  border-radius: 8px 0 0 8px;
+  color: #e8c048;
+}
+
+.sheet .recipe-chip button.recipe-forget {
+  min-width: 32px;
+  padding: 0;
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  color: var(--fog);
+}
+
+.alloy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #3a3036;
+  border-radius: 10px;
+  background: #18131a;
+}
+
+.alloy-card.q-excellent {
+  border-color: #e8c048;
+  box-shadow: 0 0 14px rgba(232, 192, 72, 0.3);
+}
+
+.alloy-card.q-brittle {
+  border-color: #6b3a3a;
+}
+
+.alloy-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alloy-name {
+  font-size: 14px;
+}
+
+.alloy-quality {
+  color: var(--fog);
+  font-size: 12px;
+}
+
+.q-excellent .alloy-quality {
+  color: #e8c048;
+}
+
+.q-brittle .alloy-quality {
+  color: #ff8a5a;
+}
+
+.alloy-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.alloy-stats small {
+  display: block;
+  color: var(--fog);
+  font-size: 10px;
+}
+
+.alloy-stats b {
+  display: block;
+  font-size: 13px;
+}
+
+.alloy-stats i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--fog);
+}
+
+.alloy-stats i.up {
+  color: #b8f070;
+}
+
+.alloy-stats i.down {
+  color: #ff8a5a;
+}
+
+.alloy-save {
+  display: flex;
+  gap: 6px;
+}
+
+.alloy-save input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid #4a4550;
+  border-radius: 8px;
+  background: #100d12;
+  color: var(--bone);
+  font: inherit;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
 }

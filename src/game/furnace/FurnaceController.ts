@@ -3,8 +3,9 @@ import { FLUID_MAX, type FluidRegistry } from '@/content/fluids';
 import type { MaterialRegistry } from '@/content/materials';
 import type { FurnaceTuning } from '@/content/tuning';
 import type { SimClient } from '@/protocol/SimClient';
-import { furnaceView, type PackItemView } from '@/ui/stores/gameStore';
-import { keyMaterial, keyVariant, madeOf } from '../craft/itemKey';
+import { furnaceView, type AlloyStatView, type PackItemView } from '@/ui/stores/gameStore';
+import { itemKey, keyMaterial, keyVariant, madeOf } from '../craft/itemKey';
+import type { AlloyBook, AlloyQuality } from './alloys';
 import type { GameEvents } from '../events';
 import type { Pack } from '../pack/Pack';
 import { fluidAmount, fluidType, type ChunkMirror } from '../world/ChunkMirror';
@@ -25,6 +26,9 @@ export interface FurnaceControllerDeps {
   /** The tile the player's body is in. */
   body(): { x: number; y: number };
   itemView(key: number, count: number): PackItemView;
+  alloys: AlloyBook;
+  /** The ingot material, to turn a saved recipe's metals back into ingot keys. */
+  ingot: number;
 }
 
 /** What one furnace looks like this frame, for the renderer. */
@@ -63,6 +67,8 @@ export class FurnaceController {
   private overheatTick = 0;
   /** Furnaces past the strain warning, so it sounds once per climb. */
   private readonly warned = new Set<string>();
+  /** The last alloy each furnace cast, for the sheet's result card. */
+  private readonly lastCast = new Map<string, number>();
 
   constructor(private readonly d: FurnaceControllerDeps) {}
 
@@ -101,16 +107,58 @@ export class FurnaceController {
     this.changed(key, n);
   }
 
-  unload(slot: 'ore' | 'fuel' | 'out', key: number): void {
+  unload(slot: 'ore' | 'fuel' | 'metals' | 'out', key: number): void {
     const f = this.current();
     if (!f) return;
-    const have = slot === 'out' ? (f.out.find((s) => s.key === key)?.count ?? 0) : f[slot]?.count;
+    const have =
+      slot === 'out'
+        ? f.out.find((s) => s.key === key)?.count
+        : slot === 'metals'
+          ? f.metals.find((m) => m.key === key)?.count
+          : f[slot]?.count;
     const n = Math.min(have ?? 0, this.d.pack.room(key));
     if (n <= 0)
       return this.d.events.emit('packFull', { ...this.open!, material: keyMaterial(key) });
     f.unload(slot, key, n);
     this.d.pack.add(key, n);
     this.changed(key, n);
+  }
+
+  /** Slides one metal's share of the open furnace's mix. */
+  setShare(key: number, pct: number): void {
+    const f = this.current();
+    if (!f) return;
+    f.setShare(key, pct);
+    this.d.furnaces.revision++;
+    this.publish();
+  }
+
+  /** Sets the mix from a saved recipe, if the crucible holds plain ingots of all its metals. */
+  useRecipe(name: string): void {
+    const f = this.current();
+    const recipe = this.d.alloys.recipes.find((r) => r.name === name);
+    if (!f || !recipe) return;
+    const shares = new Map(recipe.comp.map(([m, pct]) => [itemKey(this.d.ingot, m), pct]));
+    if (![...shares.keys()].every((k) => f.metals.some((m) => m.key === k))) {
+      return this.d.events.emit('craftDenied', {});
+    }
+    f.setMix(shares);
+    this.d.furnaces.revision++;
+    this.publish();
+  }
+
+  /** Names the alloy and saves its mix as a recipe. */
+  nameAlloy(alloy: number, name: string): void {
+    this.d.alloys.nameAndSave(alloy, name);
+    this.d.events.emit('alloyNamed', { alloy });
+    this.shown = '';
+    this.publish();
+  }
+
+  forgetRecipe(name: string): void {
+    this.d.alloys.forget(name);
+    this.shown = '';
+    this.publish();
   }
 
   setDraft(draft: number): void {
@@ -175,7 +223,11 @@ export class FurnaceController {
         if (e.kind === 'lit') events.emit('furnaceLit', { x, y });
         else if (e.kind === 'out') events.emit('furnaceOut', { x, y });
         else if (e.kind === 'smelted') events.emit('smelted', { x, y, ingot: e.ingot });
-        else if (e.kind === 'cracked') this.crack(x, y, metal);
+        else if (e.kind === 'cast') {
+          this.lastCast.set(`${x},${y}`, e.ingot);
+          const quality = this.d.alloys.get(keyVariant(e.ingot))?.result.quality ?? 'ordinary';
+          events.emit('alloyCast', { x, y, ingot: e.ingot, quality });
+        } else if (e.kind === 'cracked') this.crack(x, y, metal);
       }
       if (furnace.cracked) continue;
       const id = `${x},${y}`;
@@ -232,11 +284,14 @@ export class FurnaceController {
     this.warned.delete(id);
   }
 
-  /** The metal of the ore or ingots inside, which spills out if it cracks. */
+  /** The metal of the ore or ingots inside, which spills out if it cracks; an alloy spills as its main metal. */
   private metalInside(f: Furnace): number {
     if (f.ore) return f.ore.key;
-    const ingot = f.out[0];
-    return ingot ? madeOf(ingot.key) : 0;
+    const ingot = f.metals[0] ?? f.out[0];
+    if (!ingot) return 0;
+    const metal = madeOf(ingot.key);
+    const comp = this.d.alloys.get(metal)?.comp;
+    return comp ? [...comp].sort((a, b) => b[1] - a[1])[0]![0] : metal;
   }
 
   private crack(x: number, y: number, metal: number): void {
@@ -244,6 +299,7 @@ export class FurnaceController {
     this.sentHeat.delete(`${x},${y}`);
     this.warned.delete(`${x},${y}`);
     this.d.furnaces.remove(x, y);
+    this.lastCast.delete(`${x},${y}`);
     this.d.sim.send({ type: 'crackFurnace', x, y, molten });
     this.d.events.emit('furnaceCracked', { x, y });
     if (this.open?.x === x && this.open.y === y) this.close();
@@ -279,6 +335,8 @@ export class FurnaceController {
       f.out.map((s) => s.count).join(),
       Math.round(f.progress * 50),
       Math.round(f.strain * 50),
+      f.metals.map((m) => `${m.count}:${m.share}`).join(),
+      this.d.alloys.revision,
       pack.revision,
     ].join('/');
     if (stamp === this.shown) return;
@@ -307,15 +365,101 @@ export class FurnaceController {
         f,
         rules,
         target,
-        (k) => materials.get(k)?.metalName ?? '?',
+        (k) => materials.get(madeOf(k))?.metalName ?? this.d.itemView(k, 0).name,
         this.d.tuning.outputCapacity,
       ),
       loadable: pack.items
-        .filter(({ numId }) => keyVariant(numId) === 0 && f.room(numId, rules) !== null)
+        .filter(({ numId }) => f.room(numId, rules) !== null)
         .map(({ numId, count }) => view(numId, count)),
+      ...this.alloyView(f, at),
+    };
+  }
+
+  /** The crucible, the mix and what it would make, the last alloy cast, and the saved recipes. */
+  private alloyView(f: Furnace, at: { x: number; y: number }) {
+    const { alloys, rules } = this.d;
+    const metals = f.metals.map((m) => ({
+      item: this.d.itemView(m.key, m.count),
+      share: m.share,
+    }));
+    const comp = alloys.compositionOf(f.mix);
+    const mix =
+      f.mix.length >= 2 && comp.length >= 2
+        ? {
+            name: alloyMixName(comp, (m) => this.d.materials.get(m)?.metalName ?? '?'),
+            melt: f.meltPoint(rules),
+            known: alloys.recipes.find((r) => sameComp(r.comp, comp))?.name ?? null,
+          }
+        : null;
+    const lastKey = this.lastCast.get(`${at.x},${at.y}`);
+    const last = lastKey !== undefined ? alloys.get(keyVariant(lastKey)) : undefined;
+    return {
+      metals,
+      mix,
+      lastCast: last
+        ? {
+            alloy: last.id,
+            item: this.d.itemView(lastKey!, 0),
+            named: last.name !== null,
+            quality: last.result.quality,
+            stats: alloyStats(last.result.props, last.result.average),
+          }
+        : null,
+      recipes: alloys.recipes.map((r) => ({
+        name: r.name,
+        ready: r.comp.every(([m]) => f.metals.some((x) => x.key === itemKey(this.d.ingot, m))),
+        parts: alloyMixName(r.comp, (m) => this.d.materials.get(m)?.metalName ?? '?'),
+      })),
     };
   }
 }
+
+const sameComp = (a: readonly (readonly number[])[], b: readonly (readonly number[])[]) =>
+  a.length === b.length && a.every(([m, p], i) => b[i]![0] === m && b[i]![1] === p);
+
+/** "Copper 70 · Tin 30". */
+function alloyMixName(
+  comp: readonly (readonly [number, number])[],
+  name: (metal: number) => string,
+): string {
+  return [...comp]
+    .sort((a, b) => b[1] - a[1])
+    .map(([m, p]) => `${name(m)} ${p}`)
+    .join(' · ');
+}
+
+const STAT_LABELS = [
+  ['hardness', 'Strength', 1],
+  ['toughness', 'Toughness', 1],
+  ['weight', 'Weight', -1],
+  ['heatLimit', 'Melts at', 1],
+  ['conductivity', 'Conducts', 0],
+] as const;
+
+/** Each property against the plain average, so the twist shows; `better` says which way helps. */
+function alloyStats(
+  props: Record<string, number>,
+  average: Record<string, number>,
+): AlloyStatView[] {
+  return STAT_LABELS.map(([prop, label, good]) => {
+    const v = props[prop]!;
+    const avg = average[prop]!;
+    const change = avg > 0 ? Math.round((v / avg - 1) * 100) : 0;
+    return {
+      label,
+      value: prop === 'heatLimit' ? `${Math.round(v * 100)}°` : v.toFixed(1),
+      change,
+      better: change === 0 || good === 0 ? null : Math.sign(change) === good,
+    };
+  });
+}
+
+export const QUALITY_TEXT: Record<AlloyQuality, string> = {
+  excellent: 'A superb mix: right on the sweet spot',
+  good: 'A good mix: close to something',
+  ordinary: 'An ordinary mix',
+  brittle: 'Brittle: too many metals, badly balanced',
+};
 
 /** The sheet's one line: what the furnace is doing, or the one thing it needs next. */
 export function furnaceStatus(
@@ -327,12 +471,32 @@ export function furnaceStatus(
 ): string {
   const melt = f.meltPoint(rules);
   if (f.overHold > 0) return 'Too hot for these walls! Ease off the air before it cracks';
-  if (!f.ore) return f.out.length ? 'Done. Take the ingots' : 'Put in ore to smelt';
+  if (f.metals.length) return alloyStatus(f, melt, target, metalName, outputCapacity);
+  if (!f.ore) return f.out.length ? 'Done. Take the ingots' : 'Put in ore, or ingots to mix';
   const metal = metalName(f.ore.key);
   if (f.outCount >= outputCapacity) return 'Full. Take the ingots out';
   if (melt !== null && f.temp >= melt) return `Smelting ${metal.toLowerCase()}`;
   if (!f.burning && !f.fuel && target < (melt ?? 0)) return 'Add fuel to light it';
   if (melt !== null && target < melt)
     return `Too cool for ${metal.toLowerCase()} (${melt}°). More air or hotter fuel`;
+  return `Heating up to ${melt}°`;
+}
+
+function alloyStatus(
+  f: Furnace,
+  melt: number | null,
+  target: number,
+  nameOf: (key: number) => string,
+  outputCapacity: number,
+): string {
+  if (f.metals.length === 1) return 'Add a second metal to make an alloy';
+  if (f.mix.length < 2) return 'Slide up a second metal';
+  if (f.outCount >= outputCapacity) return 'Full. Take the ingots out';
+  const short = f.metals.find((m) => m.share > 0 && m.melt + m.count + 1e-9 < m.share / 100);
+  if (short) return `Not enough ${nameOf(short.key).toLowerCase()} left for this mix`;
+  if (melt !== null && f.temp >= melt) return 'Casting the alloy';
+  if (!f.burning && !f.fuel && target < (melt ?? 0)) return 'Add fuel to light it';
+  if (melt !== null && target < melt)
+    return `Too cool for this mix (${melt}°). More air or hotter fuel`;
   return `Heating up to ${melt}°`;
 }

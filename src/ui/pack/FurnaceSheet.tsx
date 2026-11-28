@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { furnaceView, type FurnaceView, type PackItemView } from '../stores/gameStore';
 import type { PackActions } from './packActions';
 
@@ -5,7 +6,8 @@ import type { PackActions } from './packActions';
  * A furnace open along the bottom of the screen. Time keeps running, so the
  * fire visibly climbs in the gauge (and in the furnace's mouth above) while
  * you push the air up or down. Tap a pack stack to load it; tap a slot to take
- * it back out.
+ * it back out. Ingots of two or more metals turn the ore slot into a crucible,
+ * with a slider per metal for the mix.
  */
 export function FurnaceSheet({ actions }: { actions: PackActions }) {
   const f = furnaceView.value;
@@ -41,14 +43,29 @@ export function FurnaceSheet({ actions }: { actions: PackActions }) {
       </label>
 
       <div class="furnace-slots">
-        <Slot
-          label="Ore"
-          item={f.ore}
-          empty="Add ore"
-          onTap={(i) => actions.furnaceUnload('ore', i.numId)}
-          progress={f.ore ? f.progress : null}
-          note={f.secondsEach > 0 ? `${f.secondsEach.toFixed(1)} s each` : null}
-        />
+        {f.metals.length ? (
+          <div class="furnace-slot crucible">
+            <small>Crucible</small>
+            <b class="crucible-count">{f.metals.reduce((n, m) => n + m.item.count, 0)} ingots</b>
+            {f.mix && (
+              <div class="furnace-progress">
+                <div style={{ width: `${Math.round(f.progress * 100)}%` }} />
+              </div>
+            )}
+            {f.secondsEach > 0 && (
+              <small class="furnace-note">{f.secondsEach.toFixed(1)} s each</small>
+            )}
+          </div>
+        ) : (
+          <Slot
+            label="Ore"
+            item={f.ore}
+            empty="Add ore or ingots"
+            onTap={(i) => actions.furnaceUnload('ore', i.numId)}
+            progress={f.ore ? f.progress : null}
+            note={f.secondsEach > 0 ? `${f.secondsEach.toFixed(1)} s each` : null}
+          />
+        )}
         <Slot
           label="Fuel"
           item={f.fuel}
@@ -77,7 +94,7 @@ export function FurnaceSheet({ actions }: { actions: PackActions }) {
 
       <div class="furnace-pack">
         {f.loadable.length === 0 ? (
-          <span class="furnace-empty">No ore or fuel in your pack</span>
+          <span class="furnace-empty">No ore, ingots or fuel in your pack</span>
         ) : (
           f.loadable.map((i) => (
             <button key={i.numId} class="furnace-item" onClick={() => actions.furnaceLoad(i.numId)}>
@@ -88,7 +105,133 @@ export function FurnaceSheet({ actions }: { actions: PackActions }) {
           ))
         )}
       </div>
+
+      {f.metals.length > 0 && <Mix f={f} actions={actions} />}
+      {f.lastCast && <LastCast f={f} actions={actions} />}
     </div>
+  );
+}
+
+/**
+ * A slider per metal in the crucible. Moving one makes the others give way in
+ * proportion, so the mix always adds up to 100%. Saved mixes set them all at once.
+ */
+function Mix({ f, actions }: { f: FurnaceView; actions: PackActions }) {
+  return (
+    <section class="furnace-mix">
+      {f.metals.map(({ item, share }) => (
+        <div key={item.numId} class="mix-row">
+          <button
+            class="mix-take"
+            aria-label={`Take the ${item.name.toLowerCase()} out`}
+            onClick={() => actions.furnaceUnload('metals', item.numId)}
+          >
+            <img src={item.icon} class="tile-icon" alt="" draggable={false} />
+            <b>{item.count}</b>
+          </button>
+          <span class="mix-name">{item.name.replace(/ ingot$/, '')}</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={share}
+            style={{ accentColor: item.color }}
+            aria-label={`${item.name} share`}
+            onInput={(e) => actions.furnaceShare(item.numId, Number(e.currentTarget.value))}
+          />
+          <b>{share}%</b>
+        </div>
+      ))}
+      {f.mix && (
+        <div class="mix-sum">
+          {f.mix.known ? <b>{f.mix.known}: </b> : null}
+          {f.mix.name}
+          {f.mix.melt !== null && <small> · needs {f.mix.melt}°</small>}
+        </div>
+      )}
+      {f.recipes.length > 0 && (
+        <div class="mix-recipes">
+          {f.recipes.map((r) => (
+            <span key={r.name} class="recipe-chip">
+              <button
+                disabled={!r.ready}
+                title={r.parts}
+                onClick={() => actions.furnaceRecipe(r.name)}
+              >
+                {r.name}
+              </button>
+              <button
+                class="recipe-forget"
+                aria-label={`Forget ${r.name}`}
+                onClick={() => actions.forgetRecipe(r.name)}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const QUALITY: Record<NonNullable<FurnaceView['lastCast']>['quality'], string> = {
+  excellent: 'Superb: right on the sweet spot',
+  good: 'Good: close to something',
+  ordinary: 'Ordinary',
+  brittle: 'Brittle: too many metals, badly balanced',
+};
+
+/**
+ * The alloy that just came out, against the plain average of its metals, so
+ * the world's twist shows. Name it to keep its mix as a recipe.
+ */
+function LastCast({ f, actions }: { f: FurnaceView; actions: PackActions }) {
+  const cast = f.lastCast!;
+  const [name, setName] = useState('');
+  return (
+    <section class={`alloy-card q-${cast.quality}`}>
+      <div class="alloy-head">
+        <img src={cast.item.icon} class="tile-icon" alt="" draggable={false} />
+        <div>
+          <div class="alloy-name">{cast.item.name}</div>
+          <small class="alloy-quality">{QUALITY[cast.quality]}</small>
+        </div>
+      </div>
+      <div class="alloy-stats">
+        {cast.stats.map((st) => (
+          <div key={st.label}>
+            <small>{st.label}</small>
+            <b>{st.value}</b>
+            <i class={st.better === null ? '' : st.better ? 'up' : 'down'}>
+              {st.change === 0 ? '·' : `${st.change > 0 ? '+' : ''}${st.change}%`}
+            </i>
+          </div>
+        ))}
+      </div>
+      {!cast.named && (
+        <form
+          class="alloy-save"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim()) return;
+            actions.nameAlloy(cast.alloy, name);
+            setName('');
+          }}
+        >
+          <input
+            type="text"
+            maxLength={24}
+            placeholder="Name it to save the mix"
+            value={name}
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+          <button type="submit" disabled={!name.trim()}>
+            Save
+          </button>
+        </form>
+      )}
+    </section>
   );
 }
 

@@ -4,6 +4,7 @@ import { createRng } from '@/core/random/rng';
 import { CHUNK_SHIFT } from '@/core/world/constants';
 import type { FluidRegistry } from '@/content/fluids';
 import { loadCrafting } from '@/content/crafting';
+import { loadStarterPack } from '@/content/starterPack';
 import type { MaterialRegistry } from '@/content/materials';
 import type { Tuning } from '@/content/tuning';
 import { AudioService } from '@/feedback/AudioService';
@@ -12,7 +13,8 @@ import { createHaptics, type Haptics } from '@/feedback/haptics';
 import { Particles } from '@/fx/Particles';
 import { Camera } from '@/game/camera/Camera';
 import { CraftController } from '@/game/craft/CraftController';
-import { itemKey, keyMaterial, keyVariant } from '@/game/craft/itemKey';
+import { itemKey, keyMaterial, keyVariant, keyVariant2 } from '@/game/craft/itemKey';
+import { AlloyBook, isAlloyId } from '@/game/furnace/alloys';
 import { furnaceHold, type FurnaceRules } from '@/game/furnace/Furnace';
 import { FurnaceController } from '@/game/furnace/FurnaceController';
 import { Furnaces } from '@/game/furnace/Furnaces';
@@ -93,6 +95,7 @@ export class Game {
   private readonly recipes = new Recipes();
   private readonly chests: Chests;
   private readonly furnaces: Furnaces;
+  private readonly alloys: AlloyBook;
   private readonly furnaceCtl: FurnaceController;
   private readonly gear: Gear;
   private readonly boots: Boots;
@@ -145,6 +148,8 @@ export class Game {
     const game = new Game(deps, world);
     if (player) {
       game.player.restore(player);
+      // Alloys first: the pack, pick and gear may be made of them.
+      if (player.alloys) game.alloys.restore(player.alloys);
       if (player.pack) game.pack.restore(player.pack);
       if (player.pick) game.pick.restore(player.pick);
       if (player.recipes) game.recipes.restore(player.recipes);
@@ -152,7 +157,13 @@ export class Game {
       if (player.furnaces) game.furnaces.restore(player.furnaces);
       if (player.gear) game.gear.restore(player.gear);
       game.wasDull = game.pick.dull;
-    } else game.player.placeAt(world.spawn.x + 0.5, world.spawn.y);
+    } else {
+      game.player.placeAt(world.spawn.x + 0.5, world.spawn.y);
+      // A fresh test world starts with things to try, so testing doesn't start with a dig.
+      if (deps.worldKind === 'test') {
+        for (const [key, count] of loadStarterPack(deps.materials)) game.pack.add(key, count);
+      }
+    }
     game.camera.snapTo(game.player.x, game.player.y - game.player.h / 2);
     game.streamTick();
     game.loop.start();
@@ -233,6 +244,7 @@ export class Game {
       ambientAt,
     );
     const ingot = materials.require('ingot').numId;
+    this.alloys = new AlloyBook(materials, world.seed, tuning.alloy, () => this.alloysInUse());
     // Only plain ores melt into ingots, and only plain materials burn.
     const furnaceRules: FurnaceRules = {
       fuelOf: (key) =>
@@ -244,6 +256,15 @@ export class Game {
           ? (materials.get(key)?.heatLimit ?? 0) * 100
           : null,
       ingotOf: (key) => itemKey(ingot, key),
+      castMeltOf: (key) =>
+        keyMaterial(key) === ingot ? (materials.get(keyVariant(key))?.heatLimit ?? 0) * 100 : null,
+      alloyOf: (mix) => {
+        const comp = this.alloys.compositionOf(mix);
+        // Mixing an alloy back with its own metals can come out as one metal again.
+        if (comp.length === 1) return itemKey(ingot, comp[0]![0]);
+        const alloy = this.alloys.alloyFor(comp);
+        return alloy ? itemKey(ingot, alloy.id) : null;
+      },
     };
     const furnaceId = materials.require('furnace').numId;
     this.dig = new DigSystem(
@@ -282,6 +303,8 @@ export class Game {
         y: Math.floor(this.player.y - this.player.h / 2),
       }),
       itemView: (key, count) => this.packCtl.itemView(key, count),
+      alloys: this.alloys,
+      ingot,
     });
     toolPower.value = this.dig.toolPower;
     this.camera = new Camera(tuning.camera, tuning.player, world.dims);
@@ -598,6 +621,10 @@ export class Game {
       furnaceLoad: (key) => this.furnaceCtl.load(key),
       furnaceUnload: (slot, key) => this.furnaceCtl.unload(slot, key),
       furnaceDraft: (draft) => this.furnaceCtl.setDraft(draft),
+      furnaceShare: (key, pct) => this.furnaceCtl.setShare(key, pct),
+      furnaceRecipe: (name) => this.furnaceCtl.useRecipe(name),
+      nameAlloy: (alloy, name) => this.furnaceCtl.nameAlloy(alloy, name),
+      forgetRecipe: (name) => this.furnaceCtl.forgetRecipe(name),
       craftPut: (key) => this.craftCtl.put(key),
       craftClearSlot: (i) => this.craftCtl.clearSlot(i),
       wear: (key) => this.packCtl.wear(key),
@@ -769,12 +796,34 @@ export class Game {
         chests: this.chests.snapshot(),
         gear: this.gear.snapshot(),
         furnaces: this.furnaces.snapshot(),
+        alloys: this.alloys.snapshot(),
       },
     });
   }
 
   private stuffStamp(): string {
-    return `${this.pack.revision}/${this.pick.revision}/${this.recipes.revision}/${this.chests.version}/${this.gear.revision}/${this.furnaces.revision}`;
+    return `${this.pack.revision}/${this.pick.revision}/${this.recipes.revision}/${this.chests.version}/${this.gear.revision}/${this.furnaces.revision}/${this.alloys.revision}`;
+  }
+
+  /** Alloys something still holds or is made of, so a full alloy book only reuses the rest. */
+  private alloysInUse(): Set<number> {
+    const ids = new Set<number>();
+    const note = (key: number | null) => {
+      if (key === null) return;
+      for (const v of [keyMaterial(key), keyVariant(key), keyVariant2(key)])
+        if (isAlloyId(v)) ids.add(v);
+    };
+    for (const { numId } of this.pack.items) note(numId);
+    for (const [, , items] of this.chests.snapshot()) for (const [key] of items) note(key);
+    for (const { furnace } of this.furnaces.all()) {
+      for (const s of [...furnace.metals, ...furnace.out]) note(s.key);
+    }
+    note(this.gear.get('air'));
+    note(this.gear.get('body'));
+    note(this.pick.head);
+    note(this.pick.handle);
+    for (const [, keys] of this.recipes.snapshot()) keys.forEach(note);
+    return ids;
   }
 
   private streamTick(): void {
@@ -792,8 +841,10 @@ export class Game {
     const x = lerp(p.prevX, p.x, alpha);
     const y = lerp(p.prevY, p.y, alpha);
     const view = this.renderer.viewTiles;
+    // With a furnace open along the bottom, the view rides up so the fire stays above the panel.
+    const lift = this.furnaceCtl.isOpen ? view.h * this.deps.tuning.furnace.cameraLiftScreens : 0;
     this.camera.update(
-      { x, y: y - p.h / 2, vx: p.vx, vy: p.vy, diggingDown: p.digDir === 'down' },
+      { x, y: y - p.h / 2 + lift, vx: p.vx, vy: p.vy, diggingDown: p.digDir === 'down' },
       frameDt,
       view.w,
       view.h,

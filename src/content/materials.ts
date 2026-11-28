@@ -88,6 +88,7 @@ export class MaterialRegistry {
   private readonly byKey = new Map<string, MaterialDef>();
   readonly air: MaterialDef;
   readonly bedrock: MaterialDef;
+  private readonly dataMax: number;
 
   constructor(defs: readonly MaterialDef[]) {
     for (const def of defs) {
@@ -96,13 +97,32 @@ export class MaterialRegistry {
       this.byNumId[def.numId] = def;
       this.byKey.set(def.key, def);
     }
+    this.dataMax = this.byNumId.length - 1;
     this.air = this.require('air');
     this.bedrock = this.require('bedrock');
     if (this.air.numId !== 0) throw new Error('Material "air" must have numId 0');
   }
 
+  /** Every material, from data and registered during play. */
   get all(): readonly MaterialDef[] {
     return this.byNumId.filter(Boolean);
+  }
+
+  /**
+   * Adds a material made during play (an alloy) on this thread only. Its id
+   * must be free; alloys use ids from 512 up, which data never does.
+   */
+  register(def: MaterialDef): void {
+    if (this.byNumId[def.numId]) throw new Error(`Material numId ${def.numId} is taken`);
+    this.byNumId[def.numId] = def;
+    this.byKey.set(def.key, def);
+  }
+
+  unregister(numId: number): void {
+    const def = this.byNumId[numId];
+    if (!def) return;
+    delete this.byNumId[numId];
+    this.byKey.delete(def.key);
   }
 
   get(numId: number): MaterialDef | undefined {
@@ -115,9 +135,13 @@ export class MaterialRegistry {
     return def;
   }
 
-  /** Numeric ids are dense, so this is a safe upper bound for lookup tables. */
+  /**
+   * The highest id from data. Data ids are dense, so this bounds lookup tables
+   * indexed by what can be a tile; alloys registered during play sit above it
+   * and are never tiles.
+   */
   get maxNumId(): number {
-    return this.byNumId.length - 1;
+    return this.dataMax;
   }
 
   colorOf(numId: number, tone: 'base' | 'dark' | 'light' | 'accent' = 'base'): string {

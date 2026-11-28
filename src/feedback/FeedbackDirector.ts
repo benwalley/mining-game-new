@@ -151,6 +151,22 @@ export class FeedbackDirector {
       );
     });
     events.on('furnaceStrain', () => this.audio.furnaceStrain());
+    events.on('alloyCast', (e) => {
+      this.audio.alloyCast(e.quality);
+      const superb = e.quality === 'excellent';
+      const colors =
+        e.quality === 'brittle'
+          ? [palette.pebble, palette.slate]
+          : superb
+            ? [palette.gold, palette.bone, palette.gold, palette.ember]
+            : [palette.gold, palette.bone, palette.ember];
+      this.particles.burst(e.x + 0.5, e.y + 0.7, superb ? 16 : 6, colors, {
+        speed: superb ? 3.5 : 2.5,
+        life: superb ? 0.7 : 0.45,
+        dirY: -0.8,
+      });
+    });
+    events.on('alloyNamed', () => this.audio.alloyNamed());
     events.on('furnaceCracked', (e) => {
       this.audio.furnaceCracked();
       this.haptics.tick();

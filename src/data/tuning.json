@@ -207,6 +207,21 @@
     "leakScale": 3,
     "heatSendEverySeconds": 0.5,
     "heatSendStep": 10,
-    "hotToTouch": 60
+    "hotToTouch": 60,
+    "cameraLiftScreens": 0.22
+  },
+  "alloy": {
+    "bestMinShare": 0.15,
+    "width2": 0.25,
+    "narrowPerExtra": 0.6,
+    "goodChance": 0.7,
+    "nudgeMin": 0.1,
+    "nudgeMax": 0.5,
+    "heatNudgeMax": 0.15,
+    "extraMetalBoost": 0.3,
+    "brittlePerExtra": 0.3,
+    "maxBrittle": 0.8,
+    "excellentAt": 0.75,
+    "goodAt": 0.4
   }
 }

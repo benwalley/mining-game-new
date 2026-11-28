@@ -21,5 +21,6 @@ export type FireTuning = Tuning['fire'];
 export type BootsTuning = Tuning['boots'];
 export type SuitTuning = Tuning['suit'];
 export type FurnaceTuning = Tuning['furnace'];
+export type AlloyTuning = Tuning['alloy'];
 
 export const tuning: Tuning = tuningData;

@@ -13,7 +13,9 @@ npm run dev
 `npm run dev` serves on your LAN too (it prints a `Network:` URL). Open that on a phone on
 the same Wi-Fi to playtest. The debug overlay is on in dev builds; add `?debug` to show it in
 a production build. The game opens the real generated world; add `?world=test` to play the
-flat test world instead (each keeps its own save).
+flat test world instead (each keeps its own save). A fresh test world starts with a full
+starter pack (`starterPack` in `test-world.json`: stone, clay, coal, rootwood, four ores, ingots
+of each metal and a furnace), so crafting, the furnace and alloys can be tried at once.
 
 | Script           | Does                                       |
 | ---------------- | ------------------------------------------ |
@@ -62,6 +64,11 @@ flat test world instead (each keeps its own save).
   fire hotter and faster. The gauge shows the ore's melting point in gold and the walls' limit
   in red; past that the furnace leaks heat into the world, its bricks glow red, and if it
   stays too hot it cracks and spills its metal. Dig it up once it's empty and out.
+- **Alloys:** load ingots of two or more metals instead of ore. Each metal gets a slider, and
+  the sliders always add up to 100%. Once the furnace is hot enough for every metal in the
+  mix, it casts alloy ingots, and a card shows how they came out against the plain average.
+  Type a name and tap Save to keep the mix as a recipe; a saved mix's chip sets the sliders.
+  Tap a metal's icon in the mix to take it back out.
 - **Desktop:** arrows or WASD to move and dig, Up or Space to jump. Mouse drag works like
   touch. `` ` `` toggles the debug overlay, `G` the tile grid, `L` darkness, `H` the heat
   map (every tile colored by temperature; the overlay's "heat" button on phones), `[` and `]`
@@ -323,6 +330,34 @@ the bricks glow red and crack. Sounds: a door clank on opening, a whoomph when f
 clink and sparks per ingot, a groan at the strain warning, hissing and red sparks each second
 it's too hot, and a crack with flying bricks when it breaks. Numbers are in `tuning.json`
 `furnace`.
+
+**Phase 2, slice 6b (done):** alloys (`src/game/furnace/alloys.ts`, `mix.ts`). A furnace
+loaded with ingots (never alongside ore) holds them in a crucible, one `MetalStack` per kind
+with a whole-percent share; a new kind resets the mix to even, and `setShare` moves one share
+while the others give way in proportion so the total stays 100. With two or more metals over
+0%, it casts once it reaches the hottest one's melting point, at the same speed rule as
+smelting, taking each metal by its share (fractions stay molten in the crucible for the next
+ingot). An alloy's **composition** is in base metals and whole percents (an alloy ingot put
+back in counts as its metals). `alloyResult` takes the weighted average of hardness,
+toughness, weight, heat limit and conductivity, then applies the combination's **twist**,
+seeded from the world seed and the set of metals: a hidden best ratio and a push to each
+property (70% of pushes go the useful way, 10–50%, heat limit up to 15%, bigger for more
+metals). The push scales with closeness, exp(−(distance ÷ width)²), where the width is 0.25
+for two metals and narrows by 0.6 for each extra one. A mix of three or more that misses the
+spot loses toughness (brittle, up to 80%). Numbers are in `tuning.json` `alloy`. `AlloyBook`
+gives each distinct mix an id from 512 to 1023, registers it as a material on the main thread
+(`MaterialRegistry.register`; `maxNumId` still covers data ids only, since alloys are never
+tiles), and so the pick, boots, suit and chest read alloy properties like any metal's. A full
+book reuses an alloy nothing holds and no saved recipe names. Alloys and saved recipes save
+with the player (`SAVE_VERSION` 8, `PROTOCOL_VERSION` 14), restored before the pack. Every
+metal part takes `"ingot:alloy"` too (`PartDef.alloyIngot`, `partFits`), and the pick takes an
+alloy head or handle, paid in its own ingots; pick power now counts whole steps of hardness.
+Ingots show their stats in the pack. The furnace sheet gains the crucible summary, a slider
+per metal, the mix in base metals with its melting point (and its saved name if it matches),
+saved-recipe chips, and a result card: quality, then each property against the plain
+average, green where it helps. The camera lifts while a furnace is open so the fire stays
+above the panel. Keys typed into a text field no longer move the mole. Sounds: a superb cast
+rings a rising chime with a bigger burst of gold sparks, a brittle one clacks flat.
 
 Not built yet (later phases): creatures, world traits, the world list,
 the service worker/PWA, and cavern camera zoom.

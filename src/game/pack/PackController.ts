@@ -583,7 +583,7 @@ export class PackController {
         count,
         unitWeight: metal?.weight ?? 0,
         wearable: false,
-        stats: null,
+        stats: metal ? ingotStats(metal) : null,
       };
     }
     const of = [keyVariant(key), keyVariant2(key)]
@@ -617,4 +617,10 @@ export class PackController {
       capacity: chest.capacity,
     };
   }
+}
+
+/** An ingot's metal in one line, so alloys can be compared in the pack. */
+function ingotStats(m: { hardness: number; toughness: number; weight: number; heatLimit: number }) {
+  const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  return `Strength ${n(m.hardness)} · Tough ${n(m.toughness)} · Weight ${n(m.weight)} · Melts ${Math.round(m.heatLimit * 100)}°`;
 }

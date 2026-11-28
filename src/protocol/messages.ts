@@ -4,6 +4,7 @@ import type { SimEventKind } from '@/content/fluids';
 import type { PickSnapshot } from '@/game/craft/Pick';
 import type { ChestsSnapshot } from '@/game/pack/Chests';
 import type { FurnacesSnapshot } from '@/game/furnace/Furnaces';
+import type { AlloyBookSnapshot } from '@/game/furnace/alloys';
 
 /**
  * Messages between the main thread (input, rendering, player) and the
@@ -11,7 +12,7 @@ import type { FurnacesSnapshot } from '@/game/furnace/Furnaces';
  * plain, structured-cloneable data so the same protocol could later be carried
  * over a network.
  */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 
 /** Which generator builds a world: the real layered world or the flat test world. */
 export type WorldKind = 'layered' | 'test';
@@ -45,6 +46,8 @@ export interface PlayerSnapshot {
   gear?: GearSnapshot;
   /** Missing in saves from before furnaces (v7 adds them): none placed. */
   furnaces?: FurnacesSnapshot;
+  /** Missing in saves from before alloys (v8 adds them): none made, no recipes saved. */
+  alloys?: AlloyBookSnapshot;
 }
 
 export interface WorldInfo {

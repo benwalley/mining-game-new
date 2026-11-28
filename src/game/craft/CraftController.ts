@@ -5,6 +5,7 @@ import type { ChestTuning, FurnaceTuning, PackTuning, TorchTuning } from '@/cont
 import { craftView, type CraftResultView, type PackItemView } from '@/ui/stores/gameStore';
 import type { GameEvents } from '../events';
 import type { Pack } from '../pack/Pack';
+import { isAlloyId } from '../furnace/alloys';
 import { keyMaterial, keyVariant, keyVariant2 } from './itemKey';
 import type { Pick, PickPart } from './Pick';
 import { canAfford, craft, matchSlots, toMatch, type Match, type Recipes } from './recipes';
@@ -96,6 +97,14 @@ export class CraftController {
     if (stamp !== this.shown) this.publish();
   }
 
+  /** The alloys the pack holds ingots of, as material ids. */
+  private alloysCarried(): number[] {
+    return this.d.pack.items
+      .filter(({ numId }) => this.d.materials.get(keyMaterial(numId))?.kind === 'ingot')
+      .map(({ numId }) => keyVariant(numId))
+      .filter(isAlloyId);
+  }
+
   /** Plain materials and ingots go in the slots; crafted things don't. */
   private isIngredient(key: number): boolean {
     const kind = this.d.materials.get(keyMaterial(key))?.kind;
@@ -117,9 +126,8 @@ export class CraftController {
       return {
         material: view(pick.payKey(current)),
         cost: pick.partCost(p),
-        options: pick
-          .options(p)
-          .filter((m) => m !== current && pack.count(pick.payKey(m)) > 0)
+        options: [...pick.options(p), ...this.alloysCarried()]
+          .filter((m) => pick.fitsPart(p, m) && m !== current && pack.count(pick.payKey(m)) > 0)
           .map((m) => {
             const next = pick.statsWith(
               p === 'head' ? m : pick.head,

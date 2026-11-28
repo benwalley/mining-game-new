@@ -5,6 +5,8 @@ import { loadMaterials } from '@/content/materials';
 import { Pack } from '../pack/Pack';
 import { itemKey, keyMaterial, keyVariant, keyVariant2 } from './itemKey';
 import { craft, matchSlots, Recipes } from './recipes';
+import { AlloyBook } from '../furnace/alloys';
+import { Pick } from './Pick';
 
 const materials = loadMaterials();
 const { templates } = loadCrafting(materials);
@@ -131,7 +133,7 @@ describe('craft', () => {
       makes: id('iron'),
       yield: 1,
       variantParts: [],
-      parts: [{ key: 'a', name: 'A', count: 1, accepts: [id('dirt')] }],
+      parts: [{ key: 'a', name: 'A', count: 1, accepts: [id('dirt')], alloyIngot: null }],
     };
     const m = matchSlots([id('dirt')], [heavy])!;
     expect(craft(m, pack)).toBe('full');
@@ -151,5 +153,33 @@ describe('Recipes', () => {
     const copy = new Recipes();
     copy.restore(r.snapshot());
     expect(copy.keys).toEqual(['torch']);
+  });
+});
+
+describe('alloys in crafting', () => {
+  it('takes an alloy ingot wherever metal ingots go, and remembers the alloy', () => {
+    const m = loadMaterials();
+    const { templates: tpl, pick: fits } = loadCrafting(m);
+    const book = new AlloyBook(m, 'w', tuningData.alloy);
+    const alloy = book.alloyFor([
+      [m.require('copper').numId, 70],
+      [m.require('tin').numId, 30],
+    ])!;
+    const ingot = itemKey(m.require('ingot').numId, alloy.id);
+    const boots = matchSlots([m.require('coal').numId, ingot, null], tpl)!;
+    expect(boots.template.key).toBe('rocket-boots');
+    expect(keyVariant(boots.result)).toBe(alloy.id);
+    // Torches don't take metal, alloy or not.
+    expect(matchSlots([ingot, m.require('coal').numId, null], tpl)?.template.key).not.toBe('torch');
+
+    const pick = new Pick(tuningData.pick, m, fits);
+    const pack = new Pack(tuningData.pack, () => 1);
+    pack.add(ingot, tuningData.pick.headCount);
+    expect(pick.upgrade('head', alloy.id, pack)).toBe('done');
+    expect(pick.head).toBe(alloy.id);
+    expect(pick.stats.power).toBe(
+      Math.floor(alloy.result.props.hardness + tuningData.pick.powerOffset),
+    );
+    expect(pack.count(ingot)).toBe(0);
   });
 });

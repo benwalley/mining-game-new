@@ -1,4 +1,4 @@
-import type { TemplateDef } from '@/content/crafting';
+import { partFits, type TemplateDef } from '@/content/crafting';
 import type { Pack } from '../pack/Pack';
 import { itemKey, madeOf } from './itemKey';
 
@@ -76,7 +76,7 @@ function assign(template: TemplateDef, filled: readonly number[]): number[] | nu
   const step = (p: number): boolean => {
     if (p === parts.length) return true;
     for (let s = 0; s < filled.length; s++) {
-      if (used[s] || !parts[p]!.accepts.includes(filled[s]!)) continue;
+      if (used[s] || !partFits(parts[p]!, filled[s]!)) continue;
       used[s] = true;
       chosen.push(filled[s]!);
       if (step(p + 1)) return true;

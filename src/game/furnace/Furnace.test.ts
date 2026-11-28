@@ -11,11 +11,20 @@ const COAL = 7;
 const ROOTWOOD = 5;
 const melt: Record<number, number> = { [COPPER]: 500, [IRON]: 700 };
 const fuel: Record<number, number> = { [COAL]: 9, [ROOTWOOD]: 5 };
+// Ingots are 1000 + their ore's key; an alloy ingot is 5000 + the copper share of its mix.
+const cast: { mix: (readonly [number, number])[] }[] = [];
 const rules: FurnaceRules = {
   fuelOf: (k) => fuel[k] ?? 0,
   meltOf: (k) => melt[k] ?? null,
   ingotOf: (k) => 1000 + k,
+  castMeltOf: (k) => melt[k - 1000] ?? null,
+  alloyOf: (mix) => {
+    cast.push({ mix: [...mix] });
+    return 5000 + (mix.find(([k]) => k === 1000 + COPPER)?.[1] ?? 0);
+  },
 };
+const CU_INGOT = 1000 + COPPER;
+const FE_INGOT = 1000 + IRON;
 const cool = { ambient: 20, hotSides: 0 };
 const stoneSpec = { walls: 6, mortar: 4, hold: 800, w: 1, h: 1 };
 
@@ -183,5 +192,93 @@ describe('furnaceHold', () => {
         { count: 2, heatLimit: 8 },
       ]),
     ).toBe(950);
+  });
+});
+
+describe('Furnace alloys', () => {
+  const crucible = (copper: number, iron: number, draft = 0.7) => {
+    const f = new Furnace({ ...stoneSpec, hold: 2000 }, t, 20);
+    f.load(CU_INGOT, copper, rules);
+    f.load(FE_INGOT, iron, rules);
+    f.load(COAL, 20, rules);
+    f.draft = draft;
+    return f;
+  };
+
+  it('starts a new metal on an even share, and keeps ore and ingots apart', () => {
+    const f = new Furnace(stoneSpec, t, 20);
+    f.load(CU_INGOT, 4, rules);
+    expect(f.metals.map((m) => m.share)).toEqual([100]);
+    f.load(FE_INGOT, 4, rules);
+    expect(f.metals.map((m) => m.share)).toEqual([50, 50]);
+    expect(f.load(COPPER, 1, rules)).toBe(0);
+    const g = new Furnace(stoneSpec, t, 20);
+    g.load(COPPER, 1, rules);
+    expect(g.load(CU_INGOT, 1, rules)).toBe(0);
+  });
+
+  it('casts at the mix, using each metal by its share', () => {
+    const f = crucible(10, 10);
+    f.setShare(CU_INGOT, 70);
+    expect(f.mix).toEqual([
+      [CU_INGOT, 70],
+      [FE_INGOT, 30],
+    ]);
+    const events = run(f, 150);
+    const casts = events.filter((e) => e.kind === 'cast');
+    // 10 copper at 0.7 each runs out after 14 ingots; iron (0.3 each) has some left.
+    expect(casts.length).toBe(14);
+    expect(f.out).toEqual([{ key: 5070, count: 14 }]);
+    expect(f.metals.find((m) => m.key === FE_INGOT)!.count).toBe(5);
+  });
+
+  it('waits until it is hot enough for the hottest metal in the mix', () => {
+    // Coal at no air settles near 515°: copper (500°) melts, iron (700°) doesn't.
+    const f = crucible(5, 5, 0);
+    run(f, 40);
+    expect(f.meltPoint(rules)).toBe(700);
+    expect(f.out).toEqual([]);
+    f.draft = 0.8;
+    run(f, 30);
+    expect(f.outCount).toBeGreaterThan(0);
+  });
+
+  it('does nothing with one metal alone, or with a metal slid to 0%', () => {
+    const f = crucible(5, 0);
+    expect(f.metals).toHaveLength(1);
+    run(f, 30);
+    expect(f.out).toEqual([]);
+    const g = crucible(5, 5);
+    g.setShare(FE_INGOT, 0);
+    run(g, 30);
+    expect(g.out).toEqual([]);
+  });
+
+  it('closes the mix up when a metal is taken out, and sets a whole mix from a recipe', () => {
+    const f = crucible(5, 5);
+    f.setShare(CU_INGOT, 80);
+    f.unload('metals', FE_INGOT, 5);
+    expect(f.metals.map((m) => [m.key, m.share])).toEqual([[CU_INGOT, 100]]);
+    const g = crucible(5, 5);
+    g.setMix(
+      new Map([
+        [CU_INGOT, 25],
+        [FE_INGOT, 75],
+      ]),
+    );
+    expect(g.mix).toEqual([
+      [CU_INGOT, 25],
+      [FE_INGOT, 75],
+    ]);
+  });
+
+  it('keeps the crucible through a snapshot', () => {
+    const f = crucible(5, 5);
+    f.setShare(CU_INGOT, 60);
+    run(f, 20);
+    const copy = new Furnace(f.spec, t, 20);
+    copy.restore(f.snapshot());
+    expect(copy.snapshot()).toEqual(f.snapshot());
+    expect(copy.holdsAnything).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "Phase 0 flat test world. Coordinates are world tiles (y grows downward). Changing this file resets saved test worlds. Spawn is at x 96 on the surface (y 24). Test spots near spawn sit just under the surface: dig down at the x in each label.",
+  "notes": "Phase 0 flat test world. Coordinates are world tiles (y grows downward). Changing this file resets saved test worlds. Spawn is at x 96 on the surface (y 24). Test spots near spawn sit just under the surface: dig down at the x in each label. starterPack is what a fresh test world puts in the pack, so crafting, the furnace and alloys can be tried at once: \"copper\" is copper ore, \"ingot:copper\" a copper ingot, \"furnace:stone+clay\" a furnace with stone walls and clay mortar (an item and the materials it remembers).",
   "width": 192,
   "height": 320,
   "surfaceY": 24,
@@ -244,5 +244,20 @@
       "h": 2,
       "label": "near spawn: lava under the water pocket (dig the floor at y 28)"
     }
+  ],
+  "starterPack": [
+    ["stone", 12],
+    ["clay", 4],
+    ["coal", 12],
+    ["rootwood", 6],
+    ["copper", 10],
+    ["tin", 10],
+    ["gold", 6],
+    ["iron", 6],
+    ["ingot:copper", 10],
+    ["ingot:tin", 10],
+    ["ingot:gold", 5],
+    ["ingot:iron", 5],
+    ["furnace:stone+clay", 1]
   ]
 }

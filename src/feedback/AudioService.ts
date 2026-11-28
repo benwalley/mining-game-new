@@ -304,7 +304,29 @@ export class AudioService {
     this.noiseBurst(4200, 3, 0.04, 0.2);
   }
 
-  /** The walls groaning under too much heat: a low grind and a sharp hiss. */
+  /**
+   * An alloy ingot dropping out. A superb mix rings out with a rising chime; a
+   * brittle one clacks dull and flat.
+   */
+  alloyCast(quality: 'excellent' | 'good' | 'ordinary' | 'brittle'): void {
+    if (quality === 'brittle') {
+      this.tone(520, 0.08, 0.18, 'square');
+      this.noiseBurst(1800, 1.5, 0.06, 0.25);
+      return;
+    }
+    this.smelted();
+    if (quality === 'good') this.tone(1980, 0.3, 0.1, 'sine', 0.08);
+    if (quality === 'excellent') {
+      [880, 1175, 1480, 1975].forEach((hz, i) => this.tone(hz, 0.55, 0.15, 'sine', 0.1 + i * 0.08));
+    }
+  }
+
+  /** A name stamped on an alloy: a soft double tap. */
+  alloyNamed(): void {
+    this.tone(990, 0.1, 0.14, 'triangle');
+    this.tone(1320, 0.14, 0.12, 'triangle', 0.09);
+  }
+
   furnaceStrain(): void {
     this.sweep(70, 45, 0.6, 0.45);
     this.noiseBurst(5200, 0.8, 0.5, 0.35, 0.1);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "Templates the player can make, by part. A slot takes one material; count is how many of it the part uses. place is where a template can be made: anywhere for now, later creature cities, forges and so on. keeps names up to two parts whose materials stay on the item (a torch remembers its fuel; boots and suits remember both parts, which set their stats). The pick isn't crafted here: there's always one, upgraded part by part. Its parts list which materials fit. \"ingot:copper\" means a copper ingot: metal parts take smelted metal, never raw ore. A kept part remembers what it is made of, so boots with an iron-ingot casing remember iron. The furnace keeps its walls and mortar, which set how hot it can run. Clay is mortar, not a suit lining: with both, stone and clay would be ambiguous.",
+  "notes": "Templates the player can make, by part. A slot takes one material; count is how many of it the part uses. place is where a template can be made: anywhere for now, later creature cities, forges and so on. keeps names up to two parts whose materials stay on the item (a torch remembers its fuel; boots and suits remember both parts, which set their stats). The pick isn't crafted here: there's always one, upgraded part by part. Its parts list which materials fit. \"ingot:copper\" means a copper ingot: metal parts take smelted metal, never raw ore. A kept part remembers what it is made of, so boots with an iron-ingot casing remember iron. The furnace keeps its walls and mortar, which set how hot it can run. Clay is mortar, not a suit lining: with both, stone and clay would be ambiguous. \"ingot:alloy\" means any alloy ingot: wherever ingots go, alloys can too.",
   "slots": 3,
   "templates": [
     {
@@ -43,7 +43,8 @@
             "slate",
             "mudstone",
             "ingot:copper",
-            "ingot:iron"
+            "ingot:iron",
+            "ingot:alloy"
           ]
         }
       ]
@@ -60,7 +61,14 @@
           "key": "casing",
           "name": "Casing",
           "count": 3,
-          "accepts": ["ingot:copper", "ingot:tin", "ingot:iron", "ingot:gold", "ingot:starsilver"]
+          "accepts": [
+            "ingot:copper",
+            "ingot:tin",
+            "ingot:iron",
+            "ingot:gold",
+            "ingot:starsilver",
+            "ingot:alloy"
+          ]
         },
         {
           "key": "core",
@@ -91,7 +99,8 @@
             "obsidian",
             "elderstone",
             "ingot:copper",
-            "ingot:iron"
+            "ingot:iron",
+            "ingot:alloy"
           ]
         },
         {
@@ -139,8 +148,16 @@
       "ember-crystal",
       "ingot:gold",
       "ingot:starsilver",
-      "elderstone"
+      "elderstone",
+      "ingot:alloy"
     ],
-    "handle": ["rootwood", "ingot:copper", "ingot:iron", "ingot:gold", "ingot:starsilver"]
+    "handle": [
+      "rootwood",
+      "ingot:copper",
+      "ingot:iron",
+      "ingot:gold",
+      "ingot:starsilver",
+      "ingot:alloy"
+    ]
   }
 }

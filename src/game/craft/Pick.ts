@@ -1,4 +1,6 @@
 import type { PickFits } from '@/content/crafting';
+import { isAlloyId } from '../furnace/alloys';
+import { itemKey } from './itemKey';
 import type { MaterialRegistry } from '@/content/materials';
 import type { PickTuning } from '@/content/tuning';
 import type { Pack } from '../pack/Pack';
@@ -57,7 +59,8 @@ export class Pick {
     const t = this.t;
     const weight = this.weightOf(head) + this.weightOf(handle);
     return {
-      power: Math.max(1, (h?.hardness ?? 1) + t.powerOffset),
+      // Alloys have fractional hardness; power only counts whole steps.
+      power: Math.max(1, Math.floor((h?.hardness ?? 1) + t.powerOffset)),
       heft: (1 + weight / t.weightDivisor) / (1 + this.baseWeight / t.weightDivisor),
       dullness: 1 + Math.min(t.maxWear, wear) * t.dullSlowdown,
       wearPerTile: t.wearPerTile / Math.max(1, h?.toughness ?? 1),
@@ -103,12 +106,21 @@ export class Pick {
 
   /** The pack key a part of this material is paid in: metal takes ingots, not ore. */
   payKey(material: number): number {
+    if (isAlloyId(material)) return itemKey(this.fits.ingot, material);
     return this.fits.pay.get(material) ?? material;
+  }
+
+  /** Whether a part can be made of this material: one listed for it, or any alloy where alloys fit. */
+  fitsPart(part: PickPart, material: number): boolean {
+    return (
+      this.fits[part].includes(material) ||
+      (this.fits.alloy[part] && isAlloyId(material) && this.materials.get(material) !== undefined)
+    );
   }
 
   /** Remakes a part from a new material. A new part comes sharp. */
   upgrade(part: PickPart, material: number, pack: Pack): PickOutcome {
-    if (!this.fits[part].includes(material)) return 'unfit';
+    if (!this.fitsPart(part, material)) return 'unfit';
     if (this[part] === material) return 'same';
     if (!pack.take(this.payKey(material), this.partCost(part))) return 'short';
     this[part] = material;

@@ -42,6 +42,8 @@ export class KeyboardInput {
   }
 
   private readonly onDown = (e: KeyboardEvent): void => {
+    // Typing in a text field (naming an alloy) is typing, not moving.
+    if (isTextField(e.target)) return;
     this.onGesture();
     if (!e.repeat) this.onKey(e.code);
     if (LEFT.has(e.code) || RIGHT.has(e.code) || UP.has(e.code) || DOWN.has(e.code)) {
@@ -55,4 +57,11 @@ export class KeyboardInput {
   };
 
   private readonly onBlur = (): void => this.held.clear();
+}
+
+function isTextField(target: EventTarget | null): boolean {
+  const el = target as HTMLInputElement | null;
+  if (!el?.tagName) return false;
+  if (el.tagName === 'TEXTAREA' || el.isContentEditable) return true;
+  return el.tagName === 'INPUT' && ['text', 'search', ''].includes(el.type);
 }

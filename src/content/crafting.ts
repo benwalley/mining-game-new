@@ -1,5 +1,6 @@
 import craftingData from '@/data/crafting.json';
-import { itemKey } from '@/game/craft/itemKey';
+import { itemKey, keyMaterial, keyVariant } from '@/game/craft/itemKey';
+import { isAlloyId } from '@/game/furnace/alloys';
 import type { MaterialRegistry } from './materials';
 
 export interface PartDef {
@@ -8,7 +9,17 @@ export interface PartDef {
   count: number;
   /** Pack keys that fit this part: plain materials, or ingots of a metal. */
   accepts: readonly number[];
+  /**
+   * The ingot material's id where any alloy ingot fits too ("ingot:alloy"), else
+   * null. Alloys are made in play, so they can't be listed.
+   */
+  alloyIngot: number | null;
 }
+
+/** Whether a pack key fits a part. */
+export const partFits = (part: PartDef, key: number): boolean =>
+  part.accepts.includes(key) ||
+  (part.alloyIngot !== null && keyMaterial(key) === part.alloyIngot && isAlloyId(keyVariant(key)));
 
 export interface TemplateDef {
   key: string;
@@ -35,28 +46,38 @@ export interface PickFits {
   handle: readonly number[];
   /** What a material is paid in, where that isn't the material itself (metal parts take ingots). */
   pay: ReadonlyMap<number, number>;
+  /** Whether an alloy can make each part; it's paid in its own ingots. */
+  alloy: { head: boolean; handle: boolean };
+  /** The ingot material, to pay for an alloy part with. */
+  ingot: number;
 }
 
 const INGOT_PREFIX = 'ingot:';
+const ANY_ALLOY = 'ingot:alloy';
 
 /** Parses the bundled crafting data, resolving material keys to numIds. */
 export function loadCrafting(materials: MaterialRegistry): CraftingData {
   const ingot = materials.require('ingot').numId;
+  const named = (names: readonly string[]) => names.filter((n) => n !== ANY_ALLOY);
   /** "stone" is plain stone; "ingot:copper" is a copper ingot. */
   const key = (name: string) =>
     name.startsWith(INGOT_PREFIX)
       ? itemKey(ingot, materials.require(name.slice(INGOT_PREFIX.length)).numId)
       : materials.require(name).numId;
-  const ids = (names: readonly string[]) => names.map(key);
+  const ids = (names: readonly string[]) => named(names).map(key);
   const pay = new Map<number, number>();
   const fits = (names: readonly string[]) =>
-    names.map((name) => {
+    named(names).map((name) => {
       const material = materials.require(name.replace(INGOT_PREFIX, '')).numId;
       if (name.startsWith(INGOT_PREFIX)) pay.set(material, key(name));
       return material;
     });
   const templates = craftingData.templates.map((raw): TemplateDef => {
-    const parts = raw.parts.map((p) => ({ ...p, accepts: ids(p.accepts) }));
+    const parts = raw.parts.map((p) => ({
+      ...p,
+      accepts: ids(p.accepts),
+      alloyIngot: p.accepts.includes(ANY_ALLOY) ? ingot : null,
+    }));
     const keeps: readonly string[] = ('keeps' in raw ? raw.keeps : undefined) ?? [];
     if (keeps.length > 2) throw new Error(`Template "${raw.key}": keeps at most two parts`);
     const variantParts = keeps.map((key) => {
@@ -77,6 +98,15 @@ export function loadCrafting(materials: MaterialRegistry): CraftingData {
   return {
     slots: craftingData.slots,
     templates,
-    pick: { head: fits(craftingData.pick.head), handle: fits(craftingData.pick.handle), pay },
+    pick: {
+      head: fits(craftingData.pick.head),
+      handle: fits(craftingData.pick.handle),
+      pay,
+      alloy: {
+        head: craftingData.pick.head.includes(ANY_ALLOY),
+        handle: craftingData.pick.handle.includes(ANY_ALLOY),
+      },
+      ingot,
+    },
   };
 }

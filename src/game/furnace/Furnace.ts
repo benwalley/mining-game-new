@@ -1,4 +1,5 @@
 import type { FurnaceTuning } from '@/content/tuning';
+import { evenShares, rescale, setShare } from './mix';
 
 /** One stack inside a furnace: a pack key and how many. */
 export interface Stack {
@@ -25,6 +26,18 @@ export interface FurnaceRules {
   meltOf(key: number): number | null;
   /** The ingot an ore smelts into. */
   ingotOf(key: number): number;
+  /** The temperature an ingot (of a metal or an alloy) melts at, or null if it isn't one. */
+  castMeltOf(key: number): number | null;
+  /** The ingot a mix of ingots makes, by share; null if no new alloy can be made. */
+  alloyOf(mix: readonly (readonly [key: number, pct: number])[]): number | null;
+}
+
+/** Ingots of one kind in the crucible, their share of the mix, and how much of them is molten. */
+export interface MetalStack extends Stack {
+  /** Whole percent of the mix; the shares of everything in the crucible sum to 100. */
+  share: number;
+  /** Ingots already melted but not yet cast, fractional. */
+  melt: number;
 }
 
 /** What's around the furnace this step. */
@@ -36,7 +49,13 @@ export interface FurnaceEnv {
 }
 
 export type FurnaceEvent =
-  { kind: 'lit' } | { kind: 'out' } | { kind: 'smelted'; ingot: number } | { kind: 'cracked' };
+  | { kind: 'lit' }
+  | { kind: 'out' }
+  | { kind: 'smelted'; ingot: number }
+  | { kind: 'cast'; ingot: number }
+  | { kind: 'cracked' };
+
+export type FurnaceSlot = 'ore' | 'fuel' | 'metals';
 
 /** What a save keeps of one furnace. */
 export interface FurnaceSnapshot {
@@ -51,13 +70,17 @@ export interface FurnaceSnapshot {
   progress: number;
   draft: number;
   strain: number;
+  /** Missing in saves from before alloys: an empty crucible. */
+  metals?: [key: number, count: number, share: number, melt: number][];
 }
 
 /**
  * One furnace's fire, load and heat. Burning fuel pulls its temperature toward
  * a target set by the fuel and the draft (how hard the air is pushed), plus
  * any lava touching it. At or above an ore's melting point the ore turns into
- * ingots, faster the hotter it runs. Above the walls' hold it strains, and if
+ * ingots, faster the hotter it runs. Loaded with ingots of two or more kinds
+ * instead, it casts alloy ingots at the mix the player sets, once it's hot
+ * enough for every metal in the mix. Above the walls' hold it strains, and if
  * the strain fills it cracks. No rendering, timing or world access: callers
  * pass the time step and surroundings in.
  */
@@ -66,11 +89,13 @@ export class Furnace {
   ore: Stack | null = null;
   fuel: Stack | null = null;
   out: Stack[] = [];
+  /** The crucible: ingots to cast into an alloy. Never alongside ore. */
+  metals: MetalStack[] = [];
   /** Burn seconds left in the fuel unit on the fire, at a draft of 0.5. */
   burnLeft = 0;
   /** Degrees above ambient the unit on the fire gives at full draft. */
   burnHeat = 0;
-  /** How far the current ore unit is toward an ingot, 0–1. */
+  /** How far the current ore unit (or alloy ingot) is toward done, 0–1. */
   progress = 0;
   /** How hard the air is pushed, 0–1. More draft runs hotter and burns fuel faster. */
   draft = 0.5;
@@ -96,14 +121,25 @@ export class Furnace {
 
   /** Whether there's anything inside, which stops it being dug up. */
   get holdsAnything(): boolean {
-    return this.ore !== null || this.fuel !== null || this.out.length > 0 || this.burning;
+    return (
+      this.ore !== null ||
+      this.fuel !== null ||
+      this.out.length > 0 ||
+      this.metals.some((m) => m.count > 0) ||
+      this.burning
+    );
   }
 
-  /** How many of this would go in, and into which slot. */
-  room(key: number, rules: FurnaceRules): { slot: 'ore' | 'fuel'; n: number } | null {
+  /** How many of this would go in, and into which slot. Ore and ingots never share the furnace. */
+  room(key: number, rules: FurnaceRules): { slot: FurnaceSlot; n: number } | null {
     if (rules.meltOf(key) !== null) {
-      if (this.ore && this.ore.key !== key) return { slot: 'ore', n: 0 };
+      if ((this.ore && this.ore.key !== key) || this.metals.length) return { slot: 'ore', n: 0 };
       return { slot: 'ore', n: this.t.oreCapacity - (this.ore?.count ?? 0) };
+    }
+    if (rules.castMeltOf(key) !== null) {
+      if (this.ore) return { slot: 'metals', n: 0 };
+      const held = this.metals.reduce((n, m) => n + m.count, 0);
+      return { slot: 'metals', n: this.t.oreCapacity - held };
     }
     if (rules.fuelOf(key) > 0) {
       if (this.fuel && this.fuel.key !== key) return { slot: 'fuel', n: 0 };
@@ -117,6 +153,18 @@ export class Furnace {
     const room = this.room(key, rules);
     const moved = room ? Math.max(0, Math.min(n, room.n)) : 0;
     if (!room || moved === 0) return 0;
+    if (room.slot === 'metals') {
+      const metal = this.metals.find((m) => m.key === key);
+      if (metal) {
+        metal.count += moved;
+      } else {
+        // A new metal: the mix starts even, ready to be slid.
+        this.metals.push({ key, count: moved, share: 0, melt: 0 });
+        const even = evenShares(this.metals.length);
+        this.metals.forEach((m, i) => (m.share = even[i]!));
+      }
+      return moved;
+    }
     const stack = this[room.slot];
     if (stack) stack.count += moved;
     else this[room.slot] = { key, count: moved };
@@ -124,7 +172,22 @@ export class Furnace {
   }
 
   /** Takes up to `n` back out of a slot, or of one output stack. Returns how many. */
-  unload(slot: 'ore' | 'fuel' | 'out', key: number, n: number): number {
+  unload(slot: FurnaceSlot | 'out', key: number, n: number): number {
+    if (slot === 'metals') {
+      const i = this.metals.findIndex((m) => m.key === key);
+      const metal = this.metals[i];
+      if (!metal) return 0;
+      const moved = Math.min(n, metal.count);
+      metal.count -= moved;
+      if (metal.count === 0) {
+        // What was molten of it goes with it, and the rest of the mix closes up.
+        this.metals.splice(i, 1);
+        const fixed = rescale(this.metals.map((m) => m.share));
+        this.metals.forEach((m, j) => (m.share = fixed[j]!));
+        this.progress = 0;
+      }
+      return moved;
+    }
     if (slot === 'out') {
       const i = this.out.findIndex((s) => s.key === key);
       const stack = this.out[i];
@@ -143,6 +206,37 @@ export class Furnace {
     return moved;
   }
 
+  /** Slides one metal's share of the mix; the others make room in proportion. */
+  setShare(key: number, pct: number): void {
+    const i = this.metals.findIndex((m) => m.key === key);
+    if (i < 0) return;
+    const shares = setShare(
+      this.metals.map((m) => m.share),
+      i,
+      pct,
+    );
+    this.metals.forEach((m, j) => (m.share = shares[j]!));
+  }
+
+  /** Sets the whole mix at once, as when a saved recipe is picked; metals not named go to 0. */
+  setMix(shares: ReadonlyMap<number, number>): void {
+    const raw = this.metals.map((m) => shares.get(m.key) ?? 0);
+    if (raw.every((r) => r <= 0)) return;
+    const fixed = rescale(raw);
+    this.metals.forEach((m, j) => (m.share = fixed[j]!));
+  }
+
+  /** The metals in the mix (share above 0), as pack key and share. */
+  get mix(): [key: number, pct: number][] {
+    return this.metals.filter((m) => m.share > 0).map((m) => [m.key, m.share]);
+  }
+
+  /** Whether the crucible holds enough of each metal in the mix for one more alloy ingot. */
+  get canCast(): boolean {
+    const active = this.metals.filter((m) => m.share > 0);
+    return active.length >= 2 && active.every((m) => m.melt + m.count + 1e-9 >= m.share / 100);
+  }
+
   /** The temperature the fire is pulling toward. */
   target(env: FurnaceEnv): number {
     const t = this.t;
@@ -151,15 +245,19 @@ export class Furnace {
     return env.ambient + fire + env.hotSides * t.lavaHeatPerSide;
   }
 
-  /** The ore's melting point, if there's ore in. */
+  /** How hot it needs to be: the ore's melting point, or the hottest-melting metal in the mix. */
   meltPoint(rules: FurnaceRules): number | null {
-    return this.ore ? rules.meltOf(this.ore.key) : null;
+    if (this.ore) return rules.meltOf(this.ore.key);
+    const active = this.metals.filter((m) => m.share > 0);
+    if (active.length < 2) return null;
+    return Math.max(...active.map((m) => rules.castMeltOf(m.key) ?? 0));
   }
 
   /** Ingots per second right now, 0 when too cold or full. */
   smeltRate(rules: FurnaceRules): number {
     const melt = this.meltPoint(rules);
     if (melt === null || this.temp < melt || this.outCount >= this.t.outputCapacity) return 0;
+    if (!this.ore && !this.canCast) return 0;
     return (1 + (this.temp - melt) / this.t.degreesPerSpeedup) / this.t.smeltSeconds;
   }
 
@@ -192,12 +290,29 @@ export class Furnace {
         this.progress -= 1;
         const ingot = rules.ingotOf(this.ore.key);
         if (--this.ore.count === 0) this.ore = null;
-        const stack = this.out.find((s) => s.key === ingot);
-        if (stack) stack.count++;
-        else this.out.push({ key: ingot, count: 1 });
+        this.addOut(ingot);
         events.push({ kind: 'smelted', ingot });
       }
-      if (!this.ore) this.progress = 0;
+      while (this.progress >= 1 && !this.ore && this.canCast && this.outCount < t.outputCapacity) {
+        const ingot = rules.alloyOf(this.mix);
+        if (ingot === null) {
+          this.progress = 1;
+          break;
+        }
+        this.progress -= 1;
+        for (const m of this.metals) {
+          const need = m.share / 100;
+          if (need <= 0) continue;
+          while (m.melt + 1e-9 < need && m.count > 0) {
+            m.count--;
+            m.melt += 1;
+          }
+          m.melt = Math.max(0, m.melt - need);
+        }
+        this.addOut(ingot);
+        events.push({ kind: 'cast', ingot });
+      }
+      if (!this.ore && !this.canCast) this.progress = 0;
     }
 
     const over = this.temp - this.spec.hold;
@@ -209,6 +324,12 @@ export class Furnace {
       events.push({ kind: 'cracked' });
     }
     return events;
+  }
+
+  private addOut(ingot: number): void {
+    const stack = this.out.find((s) => s.key === ingot);
+    if (stack) stack.count++;
+    else this.out.push({ key: ingot, count: 1 });
   }
 
   /** Degrees above its hold, or 0: how much heat escapes into the world. */
@@ -230,6 +351,7 @@ export class Furnace {
       progress: this.progress,
       draft: this.draft,
       strain: this.strain,
+      metals: this.metals.map((m) => [m.key, m.count, m.share, m.melt]),
     };
   }
 
@@ -245,6 +367,12 @@ export class Furnace {
     this.progress = s.progress;
     this.draft = Math.max(0, Math.min(1, s.draft));
     this.strain = s.strain;
+    this.metals = (s.metals ?? []).map(([key, count, share, melt]) => ({
+      key,
+      count,
+      share,
+      melt,
+    }));
   }
 }
 

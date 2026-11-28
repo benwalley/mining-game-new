@@ -13,7 +13,7 @@ built.
 
 Phase 1's gate: the owner called it good on 2026-11-27 without the phone bench run.
 
-## Phase 2, Hands (slices 1, 2, 4, 5 and 6a done; slice 3 dropped; slice 6b next)
+## Phase 2, Hands (slices 1, 2, 4, 5, 6a and 6b done; slice 3 dropped; slice 6c next)
 
 Planned slices, in order:
 
@@ -28,9 +28,8 @@ Planned slices, in order:
    The parachute was left for later. Long falls now hurt.
 6. **Furnace, kiln and alloys**, split in three (quenching is dropped for now):
    - **6a, the furnace and ingots (done):** see below.
-   - **6b, alloys (next):** melt ingots together at a mix the player sets, with a twist from
-     the world seed.
-   - **6c, the kiln:** glass, brick, fired clay and mixes for stronger furnace walls.
+   - **6b, alloys (done):** see below.
+   - **6c, the kiln (next):** glass, brick, fired clay and mixes for stronger furnace walls.
 
 ### Decided before slice 4 (owner, 2026-11-02)
 
@@ -338,9 +337,56 @@ light underground (it was tried on the surface in daylight); a crack's molten sp
   easy to find. Each extra metal narrows it, and a mix that misses comes out brittle (low
   toughness). Mixes of 4 or 5 metals are usually junk, occasionally great.
 
-### Still to ask before slice 6b (alloys)
+### What slice 6b built, and choices made for the owner to check
 
-- **What alloys are for right now:** pick heads, boot casings and suit shells use them as a
-  metal. Anything else in 6b?
-- **The 6a choices above:** the furnace recipe, the heat and speed numbers, the crack
-  penalty, and the panel staying live.
+The README's Status section has the detail and the formulas. Choices made without asking, to
+overrule freely:
+
+- **Loading:** ingots go in the crucible (never alongside ore), up to 20. A new metal resets
+  the mix to an even split. A metal slid to 0% stays loaded but isn't used.
+- **The heat:** a mix casts once it passes the hottest metal's melting point, at the same
+  speed rule as smelting. Copper and tin at 55% air on coal: about 3.4 s an ingot.
+- **No preview of the twist.** Before casting, the sheet shows the mix in base metals and the
+  heat it needs, not the result, so finding a sweet spot means casting and reading the card.
+  Once cast, an alloy's stats show on its ingots in the pack.
+- **The result card** shows the quality (superb, good, ordinary, brittle) and each property
+  against the plain average. That's a hot-and-cold hint for hunting the sweet spot.
+- **Numbers:** the sweet spot for two metals is about ±10% wide; three metals about ±6%; each
+  extra metal narrows it more. Missing it with three or more costs up to 80% toughness. Seven
+  pushes in ten go the useful way. Mixes of five metals at even shares come out brittle
+  almost every time.
+- **Saving:** the result card has a name field; Save names the alloy (its ingots take the
+  name) and keeps the mix as a recipe chip on every furnace. A chip works when the crucible
+  holds plain ingots of each metal in it. Nothing is saved without a name.
+- **Alloys anywhere metal goes:** boots casings, suit shells, chests and pick parts all take
+  alloy ingots. An alloy ingot put back in the furnace counts as its metals, so alloys can be
+  mixed again.
+- **Each distinct mix is its own alloy** (whole percents). A world holds 512; when that fills,
+  an alloy nothing holds and no recipe names is reused.
+- **A crack** spills an alloy as its main metal.
+- **The camera** rides up while a furnace is open, so the fire stays visible above the panel.
+
+Checked in a headless phone-sized browser (fresh test world): placing a furnace, loading
+copper and tin ingots and coal, the mix starting at 50/50, sliding to 70/30, casting
+"Copper-tin 70/30" ingots, the result card, typing a name (letters like W, A, S, D now go into
+the field instead of moving the mole), saving it, and the mix then showing as that recipe.
+Tests cover the twist, sweet-spot narrowing, brittleness, the alloy book (reuse, naming,
+saving, saves), the slider maths, casting in the furnace, and alloys in recipes and the pick.
+**Not checked:** none of it on a phone; the new sounds; how hard sweet spots are to find in
+practice.
+
+**Test world (owner, 2026-11-28):** a fresh test world starts with a starter pack
+(`starterPack` in `test-world.json`): 12 stone, 4 clay, 12 coal, 6 rootwood, ore of copper,
+tin, gold and iron, 10 copper and 10 tin ingots, 5 gold and 5 iron ingots, and a stone
+furnace. It's only given once, to a new player; reloading keeps whatever the pack holds.
+
+### Questions to ask before slice 6c (the kiln)
+
+- **What the kiln is:** a separate station from the furnace, crafted and placed the same way?
+  What is it built from?
+- **What it makes:** brick from clay, glass from sand, fired clay goods. Which of these in
+  this slice, and what is each for now (trade comes with creatures in phase 3)?
+- **Better mortar and walls:** which kiln mixes make stronger furnaces, and do they use the
+  same sliders as alloys?
+- **Does a kiln use fuel and air like the furnace,** or lava, or both?
+- **The 6b choices above:** no twist preview, sweet-spot width, brittleness, saving by name.

@@ -179,8 +179,31 @@ export interface FurnaceView {
   danger: boolean;
   /** One line saying what's happening or what it needs. */
   status: string;
-  /** Pack stacks that can go in: ores and fuels. */
+  /** Pack stacks that can go in: ores, fuels and ingots. */
   loadable: PackItemView[];
+  /** The crucible: ingots to mix, each with its share of the mix (summing to 100). */
+  metals: { item: PackItemView; share: number }[];
+  /** What the mix comes to in base metals, and how hot it must get; null with fewer than two in it. */
+  mix: { name: string; melt: number | null; known: string | null } | null;
+  /** The alloy this furnace cast last, and how it came out against the plain average. */
+  lastCast: {
+    alloy: number;
+    item: PackItemView;
+    named: boolean;
+    quality: 'excellent' | 'good' | 'ordinary' | 'brittle';
+    stats: AlloyStatView[];
+  } | null;
+  /** Mixes the player saved, and whether the crucible holds the metals for each. */
+  recipes: { name: string; ready: boolean; parts: string }[];
+}
+
+export interface AlloyStatView {
+  label: string;
+  value: string;
+  /** Percent against the plain average of the metals. */
+  change: number;
+  /** Whether the change helps, or null for a trade-off or no change. */
+  better: boolean | null;
 }
 
 export const furnaceView = signal<FurnaceView | null>(null);

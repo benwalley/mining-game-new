@@ -15,6 +15,7 @@ import { loadFluids } from '@/content/fluids';
 import { furnaceView, type PackItemView } from '@/ui/stores/gameStore';
 import { FurnaceController } from '../furnace/FurnaceController';
 import { Furnaces } from '../furnace/Furnaces';
+import { AlloyBook } from '../furnace/alloys';
 import { Chests } from './Chests';
 import { MODES, type Mode } from './modes';
 import { Pack } from './Pack';
@@ -59,7 +60,13 @@ function setup(dirtCount = 5) {
     materials,
     fluids: loadFluids(materials),
     furnaces,
-    rules: { fuelOf: () => 0, meltOf: () => null, ingotOf: (k) => k },
+    rules: {
+      fuelOf: () => 0,
+      meltOf: () => null,
+      ingotOf: (k) => k,
+      castMeltOf: () => null,
+      alloyOf: () => null,
+    },
     pack,
     mirror,
     sim,
@@ -67,6 +74,8 @@ function setup(dirtCount = 5) {
     ambientAt: () => 20,
     body: () => ({ x: Math.floor(player.x), y: Math.floor(player.y - player.h / 2) }),
     itemView: (key, count): PackItemView => ctl.itemView(key, count),
+    alloys: new AlloyBook(materials, 'test', tuning.alloy),
+    ingot: materials.require('ingot').numId,
   });
   const pauses: boolean[] = [];
   const modes: Mode[] = [];
