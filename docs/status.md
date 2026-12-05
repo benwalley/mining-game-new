@@ -13,7 +13,7 @@ built.
 
 Phase 1's gate: the owner called it good on 2026-11-27 without the phone bench run.
 
-## Phase 2, Hands (slices 1, 2, 4, 5, 6a and 6b done; slice 3 dropped; slice 6c next)
+## Phase 2, Hands (slices 1, 2, 4, 5 and 6a–6c done; slice 3 dropped; the UI redesign next, then the phase 2 gate)
 
 Planned slices, in order:
 
@@ -29,7 +29,8 @@ Planned slices, in order:
 6. **Furnace, kiln and alloys**, split in three (quenching is dropped for now):
    - **6a, the furnace and ingots (done):** see below.
    - **6b, alloys (done):** see below.
-   - **6c, the kiln (next):** glass, brick, fired clay and mixes for stronger furnace walls.
+   - **6c, the kiln (done):** glass, brick, fired clay and stoneware, for stronger furnace walls
+     and suit parts. See below.
 
 ### Decided before slice 4 (owner, 2026-11-02)
 
@@ -380,13 +381,105 @@ practice.
 tin, gold and iron, 10 copper and 10 tin ingots, 5 gold and 5 iron ingots, and a stone
 furnace. It's only given once, to a new player; reloading keeps whatever the pack holds.
 
-### Questions to ask before slice 6c (the kiln)
+### Decided for slice 6c, the kiln (owner, 2026-11-28)
 
-- **What the kiln is:** a separate station from the furnace, crafted and placed the same way?
-  What is it built from?
-- **What it makes:** brick from clay, glass from sand, fired clay goods. Which of these in
-  this slice, and what is each for now (trade comes with creatures in phase 3)?
-- **Better mortar and walls:** which kiln mixes make stronger furnaces, and do they use the
-  same sliders as alloys?
-- **Does a kiln use fuel and air like the furnace,** or lava, or both?
-- **The 6b choices above:** no twist preview, sweet-spot width, brittleness, saving by name.
+- **Like the furnace, there are no set recipes:** what goes in, and at what mix, sets what
+  comes out and how good it is.
+- **The kiln is its own station,** crafted and placed like the furnace.
+- **The mix sets the kind:** clay, sand, quartz and stones go in on sliders that sum to 100%.
+  Mostly sand or quartz fires to glass, clay with lots of stone to brick, and so on; the rest
+  of the mix moves the stats. Like alloys, each blend has a hidden seeded sweet spot, and a
+  mix can be named and saved.
+- **What kiln goods are for now:** better furnace walls and mortar, gear parts, and better
+  kilns. Not placeable blocks (yet). Trade waits for creatures.
+- **Heat works as in the furnace:** fuel, the air slider, a bonus from lava beside it, and
+  the same strain and crack rules.
+
+### What slice 6c built, and choices made for the owner to check
+
+The README's Status section has the detail. Choices made without asking, to overrule freely:
+
+- **The recipe:** a kiln is a furnace's 6 walls and 2 mortar on a floor of 2 sand. The sand
+  keeps the two recipes apart in the three craft slots. Its heat limit comes from the walls and
+  mortar, as a furnace's does: stone and clay hold 800°.
+- **What goes in:** clay, sand, quartz, and the wall stones (stone, slate, mudstone, basalt,
+  obsidian, elderstone), up to 20, one slider each. Each has a role: clay binds, sand and quartz
+  melt into glass, stone is filler ("grog").
+- **The kinds, first match wins:** **glass** if sand and quartz are 60% or more; **stoneware**
+  if clay is 30%+ and sand or quartz 20%+; **brick** if stone is 30%+; otherwise **fired clay**.
+  A mix with under 25% clay, sand and quartz together won't hold together and doesn't fire (the
+  sheet says so in red). One mineral alone fires fine (pure clay, pure sand).
+- **The heat:** a mix fires at its minerals' firing heats averaged by share: clay 550°,
+  mudstone 600°, stone and slate 650°, sand 700°, obsidian 750°, basalt 800°, quartz 900°,
+  elderstone 1000°. A stone-and-clay kiln can fire clay, sand and most stone mixes on coal at
+  half air (about 4 s a piece for clay). Quartz and elderstone want a kiln with better walls.
+- **What firing does:** a ware starts from its minerals' average, then fired clay gains 2
+  strength, 1 toughness and 150° of heat; brick 2, 1 and 250°; stoneware 3, 2 and 200°. Glass
+  gains 2 strength but loses half its toughness and conductivity, so it insulates. Then the
+  seeded twist applies, with the same numbers as alloys but its own seed.
+- **What wares are for:** fired clay, brick and stoneware ("ceramic") are furnace and kiln
+  walls and mortar, and heat-suit shells; glass is a suit lining. So a furnace of clay-basalt
+  brick with fired-clay mortar holds about 1050° before its twist, past coal at full air, where stone and clay
+  hold 800° and obsidian 950°. Wares don't go in the pick, chests or boots yet.
+- **Names:** "Clay-basalt brick 60/40", "Sand glass", "Fired clay". Naming and saving a mix
+  works as for alloys, with kiln mixes kept apart from alloy mixes.
+- **A crack** loses whatever was inside; minerals don't spill as molten metal.
+- **Sounds:** a mix of two or more minerals rings the alloy chime or clack by quality; one
+  mineral clinks like smelting. No new sounds.
+- **Test world:** the starter pack now also has 20 stone, 16 clay, 12 sand, 6 quartz, 6 basalt
+  and a stone kiln. An existing test world keeps its pack, so use **reset** in the debug overlay
+  to get them.
+
+**Found while checking, not changed:** with two ingredients, the hidden best ratio lands near
+an even split far more often than chance would: across 2000 seeds, 50/50 is "superb" 42% of
+the time and at least "good" 65%. Every new mix starts at 50/50, so the first try often lands
+the sweet spot. This comes from how slice 6b draws the best ratio, and alloys have it too.
+Spreading the ratios out would make sweet spots worth hunting, but it would also change alloys
+already made in saved worlds. **Owner to decide.**
+
+Checked in a headless phone-sized browser (fresh test world), going through the real taps:
+holding the kiln from the full pack, placing it beside the mole, opening it, loading clay and
+coal (fired clay at about 4 s a piece, 950° against raw clay's 800°), taking the wares,
+loading basalt (the sheet said "fires to brick · needs 675°" and fired clay-basalt brick), then
+sand and clay (stoneware), and the result cards. The kiln, furnace and every ware icon were
+looked at enlarged. Tests cover the kinds and the binder rule, firing heat, ware stats, the
+seeded twist, names, the ware book and saves, a kiln firing one mineral, a kiln refusing ore
+and a loose mix, the kiln recipe and its craft line, brick furnaces holding more heat, and
+ceramic and glass suits. **Not checked:** none of it on a phone; sounds (no audio in
+headless); a brick furnace or a ceramic suit built in the browser (tests only); a kiln
+straining and cracking; how the kiln looks lit at night underground.
+
+## Next: the UI redesign (UI-1 to UI-4)
+
+The owner reviewed the UI on 2026-11-28 and approved a mockup. Build it before the phase 2
+gate, one slice per session with an owner check: **UI-1** the pixel UI kit and the full-screen
+furnace and kiln station, **UI-2** station badges in the world, collecting and the result card,
+**UI-3** craft with hints, **UI-4** the pack, chest, fan and pack button. **Start with UI-1.**
+
+Everything a session needs is in [`ui-redesign.md`](ui-redesign.md): the decisions, the kit's
+tokens, each slice's layout, rules, tests and checks, and what not to change. The mockup's
+source is in [`ui-mockup/`](ui-mockup/README.md).
+
+The main changes to earlier decisions:
+
+- **Stations freeze the world.** A furnace or kiln opens full screen with time stopped, and
+  its job runs only after you close it. This replaces slice 6a's "the panel doesn't stop time"
+  and the camera lift.
+- **Loading is by amount.** Tapping adds an item, and sliders set the amounts; a tap no longer
+  loads a whole stack.
+- **Mixes use 1% steps** with − and + buttons.
+
+Related: the even-split sweet spot below matters more once mixes are this easy to set. Ask
+about it at the start of UI-1.
+
+## After that: the phase 2 gate
+
+All of phase 2's slices are built. The owner plays it through, and phase 3 (Neighbors: one
+species, bonds, rescue) starts only when the owner calls phase 2 good.
+
+### Questions to ask before phase 3
+
+- **The even-split sweet spot** above: spread the best ratios out, for alloys and the kiln?
+- **Kiln wares beyond this slice:** placeable glass and brick blocks, wares in the pick, chests
+  or boots, and trade once creatures arrive.
+- **Phase 3's first species:** which one, where it lives, and what the first bond is.

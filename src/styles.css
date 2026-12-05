@@ -1341,6 +1341,22 @@ body {
   color: #e8c048;
 }
 
+/* What a kiln mix fires to: a gold pill, or red when it won't hold together. */
+.mix-kind {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgba(232, 192, 72, 0.18);
+  color: #f0d070;
+  font-weight: 600;
+}
+
+.mix-kind.fails {
+  background: rgba(196, 69, 44, 0.25);
+  color: #ff9a80;
+}
+
 .mix-recipes {
   display: flex;
   flex-wrap: wrap;

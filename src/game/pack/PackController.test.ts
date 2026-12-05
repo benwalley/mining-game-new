@@ -16,6 +16,8 @@ import { furnaceView, type PackItemView } from '@/ui/stores/gameStore';
 import { FurnaceController } from '../furnace/FurnaceController';
 import { Furnaces } from '../furnace/Furnaces';
 import { AlloyBook } from '../furnace/alloys';
+import type { FurnaceRules } from '../furnace/Furnace';
+import { WareBook, loadMinerals } from '../furnace/wares';
 import { Chests } from './Chests';
 import { MODES, type Mode } from './modes';
 import { Pack } from './Pack';
@@ -52,7 +54,7 @@ function setup(dirtCount = 5) {
   pack.select(dirt);
   const furnaces = new Furnaces(
     tuning.furnace,
-    (walls, mortar) => ({ walls, mortar, hold: 800, w: 1, h: 1 }),
+    (walls, mortar, station) => ({ station, walls, mortar, hold: 800, w: 1, h: 1 }),
     () => 20,
   );
   const furnace = new FurnaceController({
@@ -60,13 +62,7 @@ function setup(dirtCount = 5) {
     materials,
     fluids: loadFluids(materials),
     furnaces,
-    rules: {
-      fuelOf: () => 0,
-      meltOf: () => null,
-      ingotOf: (k) => k,
-      castMeltOf: () => null,
-      alloyOf: () => null,
-    },
+    rules: { furnace: noRules, kiln: noRules },
     pack,
     mirror,
     sim,
@@ -75,6 +71,7 @@ function setup(dirtCount = 5) {
     body: () => ({ x: Math.floor(player.x), y: Math.floor(player.y - player.h / 2) }),
     itemView: (key, count): PackItemView => ctl.itemView(key, count),
     alloys: new AlloyBook(materials, 'test', tuning.alloy),
+    wares: new WareBook(materials, loadMinerals(tuning.kiln, materials), 'test', tuning.kiln),
     ingot: materials.require('ingot').numId,
   });
   const pauses: boolean[] = [];
@@ -126,6 +123,14 @@ function setup(dirtCount = 5) {
 }
 
 const air = materials.air.numId;
+
+const noRules: FurnaceRules = {
+  fuelOf: () => 0,
+  meltOf: () => null,
+  ingotOf: (k) => k,
+  castMeltOf: () => null,
+  alloyOf: () => null,
+};
 
 describe('PackController modes', () => {
   it('cycles modes when the button is tapped, and build and craft freeze the world', () => {

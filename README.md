@@ -69,6 +69,13 @@ of each metal and a furnace), so crafting, the furnace and alloys can be tried a
   mix, it casts alloy ingots, and a card shows how they came out against the plain average.
   Type a name and tap Save to keep the mix as a recipe; a saved mix's chip sets the sliders.
   Tap a metal's icon in the mix to take it back out.
+- **Kiln:** craft one from a furnace's 6 walls and 2 mortar plus 2 sand for its floor, and
+  place and open it like a furnace. It burns fuel the same way, but takes clay, sand, quartz
+  and stone instead of ore, each with a slider. The mix says what it fires to: mostly sand or
+  quartz makes **glass**, clay with sand or quartz **stoneware**, clay with plenty of stone
+  **brick**, and clay alone **fired clay**. A mix with too little clay or sand won't hold
+  together. One mineral alone fires fine. Brick, stoneware and fired clay make furnace and
+  kiln walls and mortar that take more heat, and heat-suit shells; glass makes suit linings.
 - **Desktop:** arrows or WASD to move and dig, Up or Space to jump. Mouse drag works like
   touch. `` ` `` toggles the debug overlay, `G` the tile grid, `L` darkness, `H` the heat
   map (every tile colored by temperature; the overlay's "heat" button on phones), `[` and `]`
@@ -358,6 +365,31 @@ saved-recipe chips, and a result card: quality, then each property against the p
 average, green where it helps. The camera lifts while a furnace is open so the fire stays
 above the panel. Keys typed into a text field no longer move the mole. Sounds: a superb cast
 rings a rising chime with a bigger burst of gold sparks, a brittle one clacks flat.
+
+**Phase 2, slice 6c (done):** the kiln (`src/game/furnace/wares.ts`, `mixes.ts`). A kiln is a
+`Furnace` whose `spec.station` is `'kiln'` (material `kiln`, kind `furnace`, so placing,
+opening, digging, heat leaks and cracking are shared), with its own `FurnaceRules`: no ore, and
+plain minerals from `tuning.json` `kiln.minerals` go in the crucible. A kiln mix needs only one
+mineral (`Furnace.minMix`), runs at the shares' average firing heat (`mixMeltOf`; clay 550°,
+sand 700°, quartz 900°, stones 600–1000°), and won't fire if clay and glass formers are under
+25% (`canMix`). Each mineral has a role (clay, glass or grog), and the first entry in
+`kiln.kinds` whose minimum role shares the mix meets sets the **kind**: glass (glass formers
+60%+), stoneware (clay 30%+ and glass 20%+), brick (grog 30%+), else fired clay. A ware's
+properties are its minerals' average, changed by its kind (`add` and `mul`: firing adds
+hardness and heat limit, glass halves toughness and conductivity), then twisted like an alloy
+with its own seed salt and `kiln.twist` numbers. The shared parts of alloys moved to
+`mixes.ts`: `normalize`, the twist, and `MixBook`, which `AlloyBook` and `WareBook` extend.
+`WareBook` gives each mix an id from 256 to 511, registered as a material with a `ware` kind,
+and a ware is carried as `itemKey(ware, id)`. Crafting data takes `"ware:ceramic"` (fired clay,
+brick, stoneware) in furnace and kiln walls and mortar and in suit shells, and `"ware:glass"`
+in suit linings (`PartDef.fitsWare`). The kiln recipe adds a sand floor so it never matches
+the furnace's. Wares and kiln mixes save with the player, and furnaces save their station
+(`SAVE_VERSION` 9, `PROTOCOL_VERSION` 15). The sheet is the furnace's, with Mix and Fired in
+place of Crucible and Ingots, a pill saying what the mix fires to (red when it won't hold), and
+"Takes heat" in place of "Melts at" on the result card. The kiln is a clay beehive dome with
+its mouth where the furnace's is, so the same fire, glow and light fill it. Wares are drawn by
+kind: two bricks, a pot, a glazed jug and a glass flask. A two-mineral firing sounds like an
+alloy cast (chime or clack by quality); one mineral sounds like smelting.
 
 Not built yet (later phases): creatures, world traits, the world list,
 the service worker/PWA, and cavern camera zoom.

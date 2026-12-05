@@ -491,7 +491,8 @@ export class PackController {
     mirror.setMaterial(x, y, material);
     if (this.kindOf(held) === 'chest') this.d.chests.create(x, y);
     if (this.kindOf(held) === 'furnace') {
-      this.d.furnaces.create(x, y, keyVariant(held), keyVariant2(held));
+      const station = this.d.materials.get(material)?.key === 'kiln' ? 'kiln' : 'furnace';
+      this.d.furnaces.create(x, y, keyVariant(held), keyVariant2(held), station);
     }
     sim.send({ type: 'placeTile', x, y, material, variant: keyVariant(held) });
     events.emit('placed', { x, y, material });
@@ -586,6 +587,20 @@ export class PackController {
         stats: metal ? ingotStats(metal) : null,
       };
     }
+    if (m?.kind === 'ware') {
+      // A kiln ware is its fired mix: "Clay-basalt brick 60/40", drawn by its kind.
+      const ware = materials.get(keyVariant(key));
+      return {
+        numId: key,
+        name: ware?.name ?? '?',
+        color: palette[ware?.visual?.base ?? 'clay'],
+        icon: this.d.iconOf(key),
+        count,
+        unitWeight: ware?.weight ?? 0,
+        wearable: false,
+        stats: ware ? ingotStats(ware, 'Takes') : null,
+      };
+    }
     const of = [keyVariant(key), keyVariant2(key)]
       .map((v) => (v ? materials.get(v)?.name.toLowerCase() : undefined))
       .filter(Boolean);
@@ -619,8 +634,11 @@ export class PackController {
   }
 }
 
-/** An ingot's metal in one line, so alloys can be compared in the pack. */
-function ingotStats(m: { hardness: number; toughness: number; weight: number; heatLimit: number }) {
+/** An ingot's metal (or a ware) in one line, so alloys and wares can be compared in the pack. */
+function ingotStats(
+  m: { hardness: number; toughness: number; weight: number; heatLimit: number },
+  heat = 'Melts',
+) {
   const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-  return `Strength ${n(m.hardness)} · Tough ${n(m.toughness)} · Weight ${n(m.weight)} · Melts ${Math.round(m.heatLimit * 100)}°`;
+  return `Strength ${n(m.hardness)} · Tough ${n(m.toughness)} · Weight ${n(m.weight)} · ${heat} ${Math.round(m.heatLimit * 100)}°`;
 }

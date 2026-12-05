@@ -7,11 +7,14 @@ import type { PackActions } from './packActions';
  * fire visibly climbs in the gauge (and in the furnace's mouth above) while
  * you push the air up or down. Tap a pack stack to load it; tap a slot to take
  * it back out. Ingots of two or more metals turn the ore slot into a crucible,
- * with a slider per metal for the mix.
+ * with a slider per metal for the mix. A kiln is the same sheet with minerals
+ * in place of ingots, and fires a mix of one mineral or many.
  */
 export function FurnaceSheet({ actions }: { actions: PackActions }) {
   const f = furnaceView.value;
   if (!f) return null;
+  const kiln = f.station === 'kiln';
+  const loaded = f.metals.reduce((n, m) => n + m.item.count, 0);
   return (
     <div
       class={`sheet furnace-sheet interactive${f.danger ? ' danger' : ''}`}
@@ -45,8 +48,8 @@ export function FurnaceSheet({ actions }: { actions: PackActions }) {
       <div class="furnace-slots">
         {f.metals.length ? (
           <div class="furnace-slot crucible">
-            <small>Crucible</small>
-            <b class="crucible-count">{f.metals.reduce((n, m) => n + m.item.count, 0)} ingots</b>
+            <small>{kiln ? 'Mix' : 'Crucible'}</small>
+            <b class="crucible-count">{kiln ? `${loaded} in` : `${loaded} ingots`}</b>
             {f.mix && (
               <div class="furnace-progress">
                 <div style={{ width: `${Math.round(f.progress * 100)}%` }} />
@@ -56,6 +59,8 @@ export function FurnaceSheet({ actions }: { actions: PackActions }) {
               <small class="furnace-note">{f.secondsEach.toFixed(1)} s each</small>
             )}
           </div>
+        ) : kiln ? (
+          <Slot label="Mix" item={null} empty="Add clay, sand or stone" onTap={() => {}} />
         ) : (
           <Slot
             label="Ore"
@@ -74,7 +79,7 @@ export function FurnaceSheet({ actions }: { actions: PackActions }) {
           lit={f.burning}
         />
         <div class="furnace-slot out">
-          <small>Ingots</small>
+          <small>{kiln ? 'Fired' : 'Ingots'}</small>
           {f.out.length === 0 ? (
             <span class="furnace-empty">None yet</span>
           ) : (
@@ -94,7 +99,11 @@ export function FurnaceSheet({ actions }: { actions: PackActions }) {
 
       <div class="furnace-pack">
         {f.loadable.length === 0 ? (
-          <span class="furnace-empty">No ore, ingots or fuel in your pack</span>
+          <span class="furnace-empty">
+            {kiln
+              ? 'No clay, sand, quartz, stone or fuel in your pack'
+              : 'No ore, ingots or fuel in your pack'}
+          </span>
         ) : (
           f.loadable.map((i) => (
             <button key={i.numId} class="furnace-item" onClick={() => actions.furnaceLoad(i.numId)}>
@@ -146,7 +155,12 @@ function Mix({ f, actions }: { f: FurnaceView; actions: PackActions }) {
         <div class="mix-sum">
           {f.mix.known ? <b>{f.mix.known}: </b> : null}
           {f.mix.name}
-          {f.mix.melt !== null && <small> · needs {f.mix.melt}°</small>}
+          {f.mix.kind !== undefined && (
+            <span class={`mix-kind${f.mix.kind ? '' : ' fails'}`}>
+              {f.mix.kind ? `fires to ${f.mix.kind.toLowerCase()}` : 'won’t hold together'}
+            </span>
+          )}
+          {f.mix.melt !== null && f.mix.kind !== null && <small> · needs {f.mix.melt}°</small>}
         </div>
       )}
       {f.recipes.length > 0 && (
@@ -181,6 +195,7 @@ const QUALITY: Record<NonNullable<FurnaceView['lastCast']>['quality'], string> =
   ordinary: 'Ordinary',
   brittle: 'Brittle: too many metals, badly balanced',
 };
+const KILN_BRITTLE = 'Crumbly: too many minerals, badly balanced';
 
 /**
  * The alloy that just came out, against the plain average of its metals, so
@@ -195,7 +210,11 @@ function LastCast({ f, actions }: { f: FurnaceView; actions: PackActions }) {
         <img src={cast.item.icon} class="tile-icon" alt="" draggable={false} />
         <div>
           <div class="alloy-name">{cast.item.name}</div>
-          <small class="alloy-quality">{QUALITY[cast.quality]}</small>
+          <small class="alloy-quality">
+            {cast.quality === 'brittle' && f.station === 'kiln'
+              ? KILN_BRITTLE
+              : QUALITY[cast.quality]}
+          </small>
         </div>
       </div>
       <div class="alloy-stats">
@@ -266,7 +285,9 @@ function Gauge({ f }: { f: FurnaceView }) {
         <div class="gauge-fill" style={{ width: pct(f.temp), background: fireColor(f.temp) }} />
         {f.melt !== null && (
           <div class="gauge-melt" style={{ left: pct(f.melt) }}>
-            <span>melts {f.melt}°</span>
+            <span>
+              {f.station === 'kiln' ? 'fires' : 'melts'} {f.melt}°
+            </span>
           </div>
         )}
         <div class="gauge-hold" style={{ left: pct(f.hold) }}>

@@ -6,10 +6,11 @@ import type { SimClient } from '@/protocol/SimClient';
 import { furnaceView, type AlloyStatView, type PackItemView } from '@/ui/stores/gameStore';
 import { itemKey, keyMaterial, keyVariant, madeOf } from '../craft/itemKey';
 import type { AlloyBook, AlloyQuality } from './alloys';
+import { isWareId, type WareBook } from './wares';
 import type { GameEvents } from '../events';
 import type { Pack } from '../pack/Pack';
 import { fluidAmount, fluidType, type ChunkMirror } from '../world/ChunkMirror';
-import type { Furnace, FurnaceEnv, FurnaceRules } from './Furnace';
+import type { Furnace, FurnaceEnv, FurnaceRules, Station } from './Furnace';
 import type { Furnaces } from './Furnaces';
 
 export interface FurnaceControllerDeps {
@@ -17,7 +18,8 @@ export interface FurnaceControllerDeps {
   materials: MaterialRegistry;
   fluids: FluidRegistry;
   furnaces: Furnaces;
-  rules: FurnaceRules;
+  /** What goes in and what comes out, for each kind of station. */
+  rules: Record<Station, FurnaceRules>;
   pack: Pack;
   mirror: ChunkMirror;
   sim: SimClient;
@@ -27,6 +29,7 @@ export interface FurnaceControllerDeps {
   body(): { x: number; y: number };
   itemView(key: number, count: number): PackItemView;
   alloys: AlloyBook;
+  wares: WareBook;
   /** The ingot material, to turn a saved recipe's metals back into ingot keys. */
   ingot: number;
 }
@@ -101,7 +104,7 @@ export class FurnaceController {
   load(key: number): void {
     const f = this.current();
     if (!f) return;
-    const n = f.load(key, this.d.pack.count(key), this.d.rules);
+    const n = f.load(key, this.d.pack.count(key), this.rulesOf(f));
     if (n === 0) return this.d.events.emit('craftDenied', {});
     this.d.pack.take(key, n);
     this.changed(key, n);
@@ -133,12 +136,12 @@ export class FurnaceController {
     this.publish();
   }
 
-  /** Sets the mix from a saved recipe, if the crucible holds plain ingots of all its metals. */
+  /** Sets the mix from a saved recipe, if the crucible holds plain ingots (or minerals) of all of it. */
   useRecipe(name: string): void {
     const f = this.current();
-    const recipe = this.d.alloys.recipes.find((r) => r.name === name);
+    const recipe = f && this.bookOf(f).recipes.find((r) => r.name === name);
     if (!f || !recipe) return;
-    const shares = new Map(recipe.comp.map(([m, pct]) => [itemKey(this.d.ingot, m), pct]));
+    const shares = new Map(recipe.comp.map(([m, pct]) => [this.mixKey(f, m), pct]));
     if (![...shares.keys()].every((k) => f.metals.some((m) => m.key === k))) {
       return this.d.events.emit('craftDenied', {});
     }
@@ -147,16 +150,18 @@ export class FurnaceController {
     this.publish();
   }
 
-  /** Names the alloy and saves its mix as a recipe. */
+  /** Names the alloy (or kiln ware) and saves its mix as a recipe. */
   nameAlloy(alloy: number, name: string): void {
-    this.d.alloys.nameAndSave(alloy, name);
+    (isWareId(alloy) ? this.d.wares : this.d.alloys).nameAndSave(alloy, name);
     this.d.events.emit('alloyNamed', { alloy });
     this.shown = '';
     this.publish();
   }
 
   forgetRecipe(name: string): void {
-    this.d.alloys.forget(name);
+    const f = this.current();
+    if (!f) return;
+    this.bookOf(f).forget(name);
     this.shown = '';
     this.publish();
   }
@@ -206,7 +211,7 @@ export class FurnaceController {
   }
 
   private stepAll(dt: number): void {
-    const { furnaces, rules, events, tuning } = this.d;
+    const { furnaces, events, tuning } = this.d;
     this.sendIn -= dt;
     this.overheatTick += dt;
     const send = this.sendIn <= 0;
@@ -217,7 +222,8 @@ export class FurnaceController {
     for (const { x, y, furnace } of [...furnaces.all()]) {
       const env: FurnaceEnv = { ambient: this.d.ambientAt(y), hotSides: this.hotSides(x, y) };
       const metal = this.metalInside(furnace);
-      for (const e of furnace.step(dt, env, rules)) {
+      const kiln = furnace.spec.station === 'kiln';
+      for (const e of furnace.step(dt, env, this.rulesOf(furnace))) {
         // The save follows what's inside, not every degree.
         furnaces.revision++;
         if (e.kind === 'lit') events.emit('furnaceLit', { x, y });
@@ -225,15 +231,19 @@ export class FurnaceController {
         else if (e.kind === 'smelted') events.emit('smelted', { x, y, ingot: e.ingot });
         else if (e.kind === 'cast') {
           this.lastCast.set(`${x},${y}`, e.ingot);
-          const quality = this.d.alloys.get(keyVariant(e.ingot))?.result.quality ?? 'ordinary';
-          events.emit('alloyCast', { x, y, ingot: e.ingot, quality });
-        } else if (e.kind === 'cracked') this.crack(x, y, metal);
+          const book = kiln ? this.d.wares : this.d.alloys;
+          const def = book.get(keyVariant(e.ingot));
+          // One mineral alone has no sweet spot to hint at, so it sounds like plain smelting.
+          if (def && def.comp.length >= 2) {
+            events.emit('alloyCast', { x, y, ingot: e.ingot, quality: def.result.quality });
+          } else events.emit('smelted', { x, y, ingot: e.ingot });
+        } else if (e.kind === 'cracked') this.crack(x, y, metal, kiln);
       }
       if (furnace.cracked) continue;
       const id = `${x},${y}`;
       if (furnace.strain >= tuning.strainWarnAt && !this.warned.has(id)) {
         this.warned.add(id);
-        events.emit('furnaceStrain', { x, y });
+        events.emit('furnaceStrain', { x, y, kiln });
       } else if (furnace.strain === 0) {
         this.warned.delete(id);
       }
@@ -284,8 +294,12 @@ export class FurnaceController {
     this.warned.delete(id);
   }
 
-  /** The metal of the ore or ingots inside, which spills out if it cracks; an alloy spills as its main metal. */
+  /**
+   * The metal of the ore or ingots inside, which spills out if it cracks; an
+   * alloy spills as its main metal. A kiln's minerals don't melt into anything.
+   */
   private metalInside(f: Furnace): number {
+    if (f.spec.station === 'kiln') return 0;
     if (f.ore) return f.ore.key;
     const ingot = f.metals[0] ?? f.out[0];
     if (!ingot) return 0;
@@ -294,19 +308,32 @@ export class FurnaceController {
     return comp ? [...comp].sort((a, b) => b[1] - a[1])[0]![0] : metal;
   }
 
-  private crack(x: number, y: number, metal: number): void {
+  private crack(x: number, y: number, metal: number, kiln: boolean): void {
     const molten = metal ? (this.d.fluids.moltenOf(metal)?.id ?? 0) : 0;
     this.sentHeat.delete(`${x},${y}`);
     this.warned.delete(`${x},${y}`);
     this.d.furnaces.remove(x, y);
     this.lastCast.delete(`${x},${y}`);
     this.d.sim.send({ type: 'crackFurnace', x, y, molten });
-    this.d.events.emit('furnaceCracked', { x, y });
+    this.d.events.emit('furnaceCracked', { x, y, kiln });
     if (this.open?.x === x && this.open.y === y) this.close();
   }
 
   private current(): Furnace | undefined {
     return this.open ? this.d.furnaces.get(this.open.x, this.open.y) : undefined;
+  }
+
+  private rulesOf(f: Furnace): FurnaceRules {
+    return this.d.rules[f.spec.station];
+  }
+
+  private bookOf(f: Furnace): AlloyBook | WareBook {
+    return f.spec.station === 'kiln' ? this.d.wares : this.d.alloys;
+  }
+
+  /** The pack key a recipe's ingredient goes in as: a plain mineral in a kiln, an ingot in a furnace. */
+  private mixKey(f: Furnace, material: number): number {
+    return f.spec.station === 'kiln' ? material : itemKey(this.d.ingot, material);
   }
 
   private changed(key: number, count: number): void {
@@ -319,7 +346,9 @@ export class FurnaceController {
     const at = this.open;
     const f = this.current();
     if (!at || !f) return;
-    const { rules, materials, pack } = this.d;
+    const { materials, pack } = this.d;
+    const rules = this.rulesOf(f);
+    const kiln = f.spec.station === 'kiln';
     const ambient = this.d.ambientAt(at.y);
     const env = { ambient, hotSides: this.hotSides(at.x, at.y) };
     const melt = f.meltPoint(rules);
@@ -336,7 +365,7 @@ export class FurnaceController {
       Math.round(f.progress * 50),
       Math.round(f.strain * 50),
       f.metals.map((m) => `${m.count}:${m.share}`).join(),
-      this.d.alloys.revision,
+      this.bookOf(f).revision,
       pack.revision,
     ].join('/');
     if (stamp === this.shown) return;
@@ -346,7 +375,8 @@ export class FurnaceController {
     furnaceView.value = {
       x: at.x,
       y: at.y,
-      name: `${walls} furnace`,
+      station: f.spec.station,
+      name: `${walls} ${kiln ? 'kiln' : 'furnace'}`,
       temp,
       target,
       hold: Math.round(f.spec.hold),
@@ -361,13 +391,15 @@ export class FurnaceController {
       secondsEach: rate > 0 ? 1 / rate : 0,
       strain: f.strain,
       danger: f.strain >= this.d.tuning.strainWarnAt || f.overHold > 0,
-      status: furnaceStatus(
-        f,
-        rules,
-        target,
-        (k) => materials.get(madeOf(k))?.metalName ?? this.d.itemView(k, 0).name,
-        this.d.tuning.outputCapacity,
-      ),
+      status: kiln
+        ? kilnStatus(f, rules, target, this.d.wares, this.d.tuning.outputCapacity)
+        : furnaceStatus(
+            f,
+            rules,
+            target,
+            (k) => materials.get(madeOf(k))?.metalName ?? this.d.itemView(k, 0).name,
+            this.d.tuning.outputCapacity,
+          ),
       loadable: pack.items
         .filter(({ numId }) => f.room(numId, rules) !== null)
         .map(({ numId, count }) => view(numId, count)),
@@ -377,22 +409,27 @@ export class FurnaceController {
 
   /** The crucible, the mix and what it would make, the last alloy cast, and the saved recipes. */
   private alloyView(f: Furnace, at: { x: number; y: number }) {
-    const { alloys, rules } = this.d;
+    const rules = this.rulesOf(f);
+    const book = this.bookOf(f);
+    const kiln = f.spec.station === 'kiln';
+    const nameOf = (m: number) =>
+      (kiln ? this.d.materials.get(m)?.name : this.d.materials.get(m)?.metalName) ?? '?';
     const metals = f.metals.map((m) => ({
       item: this.d.itemView(m.key, m.count),
       share: m.share,
     }));
-    const comp = alloys.compositionOf(f.mix);
+    const comp = book.compositionOf(f.mix);
     const mix =
-      f.mix.length >= 2 && comp.length >= 2
+      f.mix.length >= f.minMix && comp.length >= f.minMix
         ? {
-            name: alloyMixName(comp, (m) => this.d.materials.get(m)?.metalName ?? '?'),
+            name: alloyMixName(comp, nameOf),
             melt: f.meltPoint(rules),
-            known: alloys.recipes.find((r) => sameComp(r.comp, comp))?.name ?? null,
+            known: book.recipes.find((r) => sameComp(r.comp, comp))?.name ?? null,
+            ...(kiln ? { kind: this.d.wares.kindOf(comp)?.name ?? null } : {}),
           }
         : null;
     const lastKey = this.lastCast.get(`${at.x},${at.y}`);
-    const last = lastKey !== undefined ? alloys.get(keyVariant(lastKey)) : undefined;
+    const last = lastKey !== undefined ? book.get(keyVariant(lastKey)) : undefined;
     return {
       metals,
       mix,
@@ -402,13 +439,13 @@ export class FurnaceController {
             item: this.d.itemView(lastKey!, 0),
             named: last.name !== null,
             quality: last.result.quality,
-            stats: alloyStats(last.result.props, last.result.average),
+            stats: alloyStats(last.result.props, last.result.average, kiln),
           }
         : null,
-      recipes: alloys.recipes.map((r) => ({
+      recipes: book.recipes.map((r) => ({
         name: r.name,
-        ready: r.comp.every(([m]) => f.metals.some((x) => x.key === itemKey(this.d.ingot, m))),
-        parts: alloyMixName(r.comp, (m) => this.d.materials.get(m)?.metalName ?? '?'),
+        ready: r.comp.every(([m]) => f.metals.some((x) => x.key === this.mixKey(f, m))),
+        parts: alloyMixName(r.comp, nameOf),
       })),
     };
   }
@@ -436,12 +473,17 @@ const STAT_LABELS = [
   ['conductivity', 'Conducts', 0],
 ] as const;
 
-/** Each property against the plain average, so the twist shows; `better` says which way helps. */
+/**
+ * Each property against the plain average, so the twist shows; `better` says
+ * which way helps. A ware's heat limit is the heat it takes, not a melting point.
+ */
 function alloyStats(
   props: Record<string, number>,
   average: Record<string, number>,
+  ware = false,
 ): AlloyStatView[] {
-  return STAT_LABELS.map(([prop, label, good]) => {
+  return STAT_LABELS.map(([prop, metalLabel, good]) => {
+    const label = ware && prop === 'heatLimit' ? 'Takes heat' : metalLabel;
     const v = props[prop]!;
     const avg = average[prop]!;
     const change = avg > 0 ? Math.round((v / avg - 1) * 100) : 0;
@@ -479,6 +521,33 @@ export function furnaceStatus(
   if (!f.burning && !f.fuel && target < (melt ?? 0)) return 'Add fuel to light it';
   if (melt !== null && target < melt)
     return `Too cool for ${metal.toLowerCase()} (${melt}°). More air or hotter fuel`;
+  return `Heating up to ${melt}°`;
+}
+
+/** The kiln's one line: what it's firing, or the one thing it needs next. */
+export function kilnStatus(
+  f: Furnace,
+  rules: FurnaceRules,
+  target: number,
+  wares: WareBook,
+  outputCapacity: number,
+): string {
+  const melt = f.meltPoint(rules);
+  if (f.overHold > 0) return 'Too hot for these walls! Ease off the air before it cracks';
+  if (!f.metals.length) {
+    return f.out.length ? 'Done. Take the wares out' : 'Put in clay, sand, quartz or stone';
+  }
+  if (!f.mix.length) return 'Slide up a mineral';
+  const kind = wares.kindOf(wares.compositionOf(f.mix));
+  if (!kind) return 'Too little clay or sand to hold together. Slide up clay or sand';
+  if (f.outCount >= outputCapacity) return 'Full. Take the wares out';
+  const short = f.metals.find((m) => m.share > 0 && m.melt + m.count + 1e-9 < m.share / 100);
+  if (short) return 'Not enough left for this mix';
+  const what = kind.name.toLowerCase();
+  if (melt !== null && f.temp >= melt) return `Firing ${what}`;
+  if (!f.burning && !f.fuel && target < (melt ?? 0)) return 'Add fuel to light it';
+  if (melt !== null && target < melt)
+    return `Too cool to fire this (${melt}°). More air or hotter fuel`;
   return `Heating up to ${melt}°`;
 }
 

@@ -34,11 +34,11 @@ export interface GameEvents {
   /** An ore unit became an ingot. */
   smelted: { x: number; y: number; ingot: number };
   /** The furnace began straining past its walls' limit (sent once per climb past the warning). */
-  furnaceStrain: { x: number; y: number };
+  furnaceStrain: { x: number; y: number; kiln: boolean };
   /** Once a second for each burning or overheating furnace: smoke, and hissing sparks when too hot. */
   furnaceTick: { x: number; y: number; burning: boolean; over: number; strain: number };
-  furnaceCracked: { x: number; y: number };
-  /** An alloy ingot came out of a furnace, and how well mixed it was. */
+  furnaceCracked: { x: number; y: number; kiln: boolean };
+  /** An alloy ingot (or a kiln ware of two or more minerals) came out, and how well mixed it was. */
   alloyCast: {
     x: number;
     y: number;

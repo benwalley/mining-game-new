@@ -131,3 +131,19 @@ Crafting from nearby storage chests (within about 8 tiles) is required. Making p
 > strength, toughness, weight, heat limit, conductivity) is strongest; the spot narrows with
 > each metal past two, and a mix of three or more that misses it is brittle. Players can
 > **name an alloy and save its mix**; nothing is saved automatically.
+>
+> **Decided since (owner, 2026-11-28):** the **kiln** (slice 6c) is its own station, crafted
+> and placed like the furnace and heated the same way (fuel, air, lava beside it). Like
+> alloys it has no set recipes: clay, sand, quartz and stones go in on sliders that sum to
+> 100%, the mix sets the kind of ware (glass, stoneware, brick, fired clay) and its stats, and
+> each blend has a seeded sweet spot. A mix can be named and saved. For now kiln wares make
+> better furnace and kiln walls and mortar, and heat-suit parts; they aren't placeable blocks,
+> and trade waits for creatures. Numbers are in [`docs/status.md`](../status.md).
+>
+> **Decided since (owner, 2026-11-28):** a furnace or kiln opens as a **full-screen station
+> that freezes the world**. Nothing smelts, casts or fires while it's open; the job starts when
+> you close it, and the fire may warm up meanwhile without using fuel. Tapping a pack item adds
+> it, sliders set the amounts, and mixes move in **1% steps** with − and + buttons. Finished
+> output is collected from a badge over the station. Craft mode keeps its blind slots but shows
+> **hints** for things you could make here and haven't found. Not built yet; the plan and
+> mockup are in [`docs/ui-redesign.md`](../ui-redesign.md).

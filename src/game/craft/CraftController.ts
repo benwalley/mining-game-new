@@ -1,7 +1,13 @@
 import type { EventBus } from '@/core/events/EventBus';
 import type { CraftingData, TemplateDef } from '@/content/crafting';
 import type { MaterialRegistry } from '@/content/materials';
-import type { ChestTuning, FurnaceTuning, PackTuning, TorchTuning } from '@/content/tuning';
+import type {
+  ChestTuning,
+  FurnaceTuning,
+  KilnTuning,
+  PackTuning,
+  TorchTuning,
+} from '@/content/tuning';
 import { craftView, type CraftResultView, type PackItemView } from '@/ui/stores/gameStore';
 import type { GameEvents } from '../events';
 import type { Pack } from '../pack/Pack';
@@ -17,7 +23,13 @@ export interface CraftControllerDeps {
   pick: Pick;
   recipes: Recipes;
   events: EventBus<GameEvents>;
-  tuning: { pack: PackTuning; torch: TorchTuning; chest: ChestTuning; furnace: FurnaceTuning };
+  tuning: {
+    pack: PackTuning;
+    torch: TorchTuning;
+    chest: ChestTuning;
+    furnace: FurnaceTuning;
+    kiln: KilnTuning;
+  };
   itemView(key: number, count: number): PackItemView;
   /** How hot a furnace of these walls and mortar can run, in degrees. */
   furnaceHold(walls: number, mortar: number): number;
@@ -105,10 +117,10 @@ export class CraftController {
       .filter(isAlloyId);
   }
 
-  /** Plain materials and ingots go in the slots; crafted things don't. */
+  /** Plain materials, ingots and kiln wares go in the slots; crafted things don't. */
   private isIngredient(key: number): boolean {
     const kind = this.d.materials.get(keyMaterial(key))?.kind;
-    return kind === 'ingot' || (keyVariant(key) === 0 && kind === 'block');
+    return kind === 'ingot' || kind === 'ware' || (keyVariant(key) === 0 && kind === 'block');
   }
 
   private match(): Match | null {
@@ -205,6 +217,17 @@ export class CraftController {
         .sort((a, b) => a.heatLimit - b.heatLimit)
         .map((m) => m.metalName!.toLowerCase());
       return [`Holds ${hold}°`, melts.length ? `Smelts ${melts.join(', ')}` : 'Too cool to smelt'];
+    }
+    if (template.makes === materials.require('kiln').numId) {
+      const hold = Math.round(
+        this.d.furnaceHold(keyVariant(match.result), keyVariant2(match.result)),
+      );
+      // Stone only fires mixed with a binder, so the line names the binders it can reach.
+      const fires = Object.entries(tuning.kiln.minerals)
+        .filter(([, m]) => m.role !== 'grog' && m.fires < hold)
+        .sort((a, b) => a[1].fires - b[1].fires)
+        .map(([key]) => materials.require(key).name.toLowerCase());
+      return [`Holds ${hold}°`, fires.length ? `Fires ${fires.join(', ')}` : 'Too cool to fire'];
     }
     return [];
   }

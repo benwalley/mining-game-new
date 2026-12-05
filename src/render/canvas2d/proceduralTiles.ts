@@ -60,6 +60,8 @@ export function drawMaterialTile(
   if (v.pattern === 'suit') return drawSuit(ctx, v, ox, oy);
   if (v.pattern === 'furnace') return drawFurnace(ctx, v, ox, oy);
   if (v.pattern === 'ingot') return drawIngot(ctx, v, ox, oy);
+  if (v.pattern === 'kiln') return drawKiln(ctx, v, ox, oy);
+  if (v.pattern === 'ware') return drawWare(ctx, v, 'brick', ox, oy);
   px(ctx, v.base, ox, oy, N, N);
 
   switch (v.pattern) {
@@ -223,6 +225,118 @@ function drawFurnace(ctx: Ctx2D, v: MaterialVisual, ox: number, oy: number): voi
   px(ctx, 'slate', ox + m.x + 4, oy + m.y + m.h - 1, 1, 1);
   // Floor stones.
   px(ctx, v.dark, ox, oy + 15, 16, 1);
+}
+
+/**
+ * A beehive kiln: a plastered clay dome with a short flue, its mouth in the
+ * same place as a furnace's so the same fire fills it. Round where the furnace
+ * is square, so the two read apart at a glance.
+ */
+function drawKiln(ctx: Ctx2D, v: MaterialVisual, ox: number, oy: number): void {
+  // A sooty vent on the right shoulder, where the furnace's chimney is, so smoke lines up.
+  px(ctx, v.dark, ox + 10, oy, 3, 4);
+  px(ctx, 'coal', ox + 11, oy, 1, 2);
+  // The dome, row by row from its crown: [y, left, right].
+  const rows: [number, number, number][] = [
+    [1, 6, 9],
+    [2, 4, 11],
+    [3, 3, 12],
+    [4, 2, 13],
+    [5, 2, 13],
+  ];
+  for (let y = 6; y < 15; y++) rows.push([y, 1, 14]);
+  for (const [y, x0, x1] of rows) {
+    px(ctx, v.dark, ox + x0, oy + y, x1 - x0 + 1, 1);
+    if (x1 - x0 > 1) px(ctx, v.base, ox + x0 + 1, oy + y, x1 - x0 - 1, 1);
+  }
+  px(ctx, v.dark, ox + 6, oy + 1, 4, 1);
+  // Coiled courses that follow the curve: short near the crown, wider below.
+  for (const [y, x0, x1] of [
+    [3, 5, 10],
+    [6, 3, 12],
+  ] as const) {
+    for (let x = x0; x <= x1; x += 2) px(ctx, v.dark, ox + x, oy + y);
+  }
+  // Light catching the dome's left shoulder.
+  px(ctx, v.light, ox + 6, oy + 2, 3, 1);
+  px(ctx, v.light, ox + 4, oy + 3, 1, 1);
+  px(ctx, v.light, ox + 3, oy + 4, 1, 2);
+  px(ctx, v.light, ox + 2, oy + 6, 1, 3);
+  // The arched mouth, as on the furnace, with a lintel of the dome's dark.
+  const m = FURNACE_MOUTH;
+  px(ctx, v.dark, ox + m.x, oy + m.y - 1, m.w, m.h + 1);
+  px(ctx, v.dark, ox + m.x + 1, oy + m.y - 2, m.w - 2, 1);
+  px(ctx, 'ink', ox + m.x + 1, oy + m.y, m.w - 2, m.h);
+  px(ctx, 'ink', ox + m.x, oy + m.y + 1, m.w, m.h - 1);
+  px(ctx, 'sandLight', ox + m.x, oy + m.y + m.h - 1, m.w, 1);
+  px(ctx, v.dark, ox, oy + 15, 16, 1);
+}
+
+/**
+ * A kiln ware, shaped by its kind so they tell apart without colour: brick is
+ * two stacked bricks, fired clay a pot, stoneware a glazed jug, glass a flask.
+ */
+export function drawWare(
+  ctx: Ctx2D,
+  v: MaterialVisual,
+  kind: string,
+  ox: number,
+  oy: number,
+): void {
+  const fleck = v.accent ?? v.dark;
+  if (kind === 'glass') {
+    px(ctx, 'slate', ox + 6, oy + 1, 4, 5);
+    px(ctx, v.base, ox + 7, oy + 2, 2, 4);
+    px(ctx, 'slate', ox + 3, oy + 5, 10, 10);
+    px(ctx, 'slate', ox + 2, oy + 7, 12, 6);
+    px(ctx, v.base, ox + 4, oy + 6, 8, 8);
+    px(ctx, v.base, ox + 3, oy + 8, 10, 4);
+    // The tint of what it was melted from, and a bright streak of shine.
+    px(ctx, fleck, ox + 4, oy + 10, 8, 3);
+    px(ctx, fleck, ox + 5, oy + 13, 6, 1);
+    px(ctx, 'bone', ox + 4, oy + 7, 1, 4);
+    px(ctx, 'bone', ox + 5, oy + 6, 1, 1);
+    return;
+  }
+  if (kind === 'fired-clay' || kind === 'stoneware') {
+    const jug = kind === 'stoneware';
+    // Rim, neck and a round body on a foot.
+    px(ctx, 'ink', ox + 4, oy + 2, 8, 2);
+    px(ctx, v.light, ox + 5, oy + 2, 6, 1);
+    px(ctx, 'ink', ox + 5, oy + 4, 6, 2);
+    px(ctx, 'ink', ox + 2, oy + 6, 12, 8);
+    px(ctx, 'ink', ox + 4, oy + 14, 8, 1);
+    px(ctx, v.base, ox + 6, oy + 4, 4, 2);
+    px(ctx, v.base, ox + 3, oy + 6, 10, 7);
+    px(ctx, v.dark, ox + 4, oy + 13, 8, 1);
+    px(ctx, v.dark, ox + 11, oy + 7, 2, 6);
+    px(ctx, v.light, ox + 4, oy + 7, 1, 4);
+    if (jug) {
+      // A glaze over the shoulder, and a handle.
+      px(ctx, fleck, ox + 3, oy + 6, 10, 3);
+      px(ctx, 'bone', ox + 4, oy + 6, 2, 1);
+      px(ctx, 'ink', ox + 13, oy + 5, 2, 6);
+      px(ctx, v.base, ox + 14, oy + 6, 1, 4);
+    } else {
+      px(ctx, fleck, ox + 6, oy + 9, 1, 1);
+      px(ctx, fleck, ox + 9, oy + 11, 1, 1);
+      px(ctx, v.dark, ox + 3, oy + 9, 10, 1);
+    }
+    return;
+  }
+  // Brick: one on top of another, offset, with flecks of what was mixed in.
+  for (const [x, y] of [
+    [1, 9],
+    [4, 4],
+  ] as const) {
+    px(ctx, 'ink', ox + x, oy + y, 11, 6);
+    px(ctx, v.base, ox + x + 1, oy + y + 1, 9, 4);
+    px(ctx, v.light, ox + x + 1, oy + y + 1, 9, 1);
+    px(ctx, v.dark, ox + x + 1, oy + y + 4, 9, 1);
+    px(ctx, fleck, ox + x + 3, oy + y + 2, 1, 1);
+    px(ctx, fleck, ox + x + 7, oy + y + 3, 1, 1);
+  }
+  px(ctx, v.dark, ox + 12, oy + 10, 2, 4);
 }
 
 /**

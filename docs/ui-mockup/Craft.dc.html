@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Craft</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e717459c64a8051678ae48c45b578073">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&amp;family=Rubik:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #17120f; color: #f3e9da; font-family: 'Rubik', system-ui, sans-serif; overflow: hidden">
+
+  <div style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; background: #1d1613; border-bottom: 2px solid #0b0807">
+    <div style="flex: 1; min-width: 0">
+      <div class="pxf" style="font-size: 24px; line-height: 1.1; font-weight: 600">Craft</div>
+      <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: #c4b39c">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" fill="#7cc4ff"></rect><rect x="7" y="1" width="3" height="10" fill="#7cc4ff"></rect></svg>
+        <span>World paused</span>
+      </div>
+    </div>
+    <a class="pbtn ghost" href="World.dc.html" aria-label="Close" style="width: 44px; height: 44px">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="#f3e9da" stroke-width="3" stroke-linecap="square"></path></svg>
+    </a>
+  </div>
+
+  <div class="scroll" style="flex: 1; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 14px">
+
+    <div class="pf lit" style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px; justify-content: center">
+        <sc-for list="{{slots}}" as="sl" hint-placeholder-count="3">
+          <button class="pbtn ghost" aria-label="{{sl.label}}" onClick="{{sl.onTap}}" style="width: 64px; height: 64px; border-style: {{sl.border}}">
+            <sc-if value="{{sl.icon}}" hint-placeholder-val="{{ false }}"><img class="px" src="{{sl.icon}}" alt="" style="width: 40px; height: 40px"></sc-if>
+          </button>
+        </sc-for>
+        <svg width="18" height="18" viewBox="0 0 9 9" class="px" aria-hidden="true"><path d="M0 3h5V1h1v1h1v1h1v1h1v1H8v1H7v1H6v1H5V6H0z" fill="#c4b39c"></path></svg>
+        <div class="inset" style="width: 76px; height: 76px; display: grid; place-items: center; position: relative; overflow: hidden; border-color: {{resultBorder}}">
+          <sc-if value="{{result}}" hint-placeholder-val="{{ true }}">
+            <div class="glow" style="position: absolute; inset: 0; background: radial-gradient(circle, {{resultGlow}} 0%, transparent 70%)"></div>
+            <img class="px" src="{{result.icon}}" alt="" style="width: 52px; height: 52px; position: relative; filter: {{result.filter}}">
+          </sc-if>
+        </div>
+      </div>
+
+      <sc-if value="{{result}}" hint-placeholder-val="{{ true }}">
+        <div style="text-align: center">
+          <div class="pxf" style="font-size: 20px; color: {{result.nameColor}}">{{result.title}}</div>
+          <div style="font-size: 14px; color: #c4b39c; margin-top: 4px">{{result.stats}}</div>
+          <div style="font-size: 14px; color: #e6dacb; margin-top: 4px">Uses {{result.costText}}</div>
+        </div>
+        <button class="pbtn fire" style="height: 52px; font-size: 20px; font-weight: 600" onClick="{{make}}" disabled="{{cantMake}}">{{makeLabel}}</button>
+      </sc-if>
+      <sc-if value="{{noResult}}" hint-placeholder-val="{{ false }}">
+        <div style="text-align: center; font-size: 14px; color: #c4b39c; padding: 4px 0 2px">{{benchHint}}</div>
+      </sc-if>
+      <sc-if value="{{msg}}" hint-placeholder-val="{{ false }}">
+        <div class="chip" style="align-self: center; color: #9fdc7c">{{msg}}</div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{hasHints}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span class="lbl">Could make here</span>
+          <span style="font-size: 13px; color: #c4b39c">Not found yet</span>
+        </div>
+        <sc-for list="{{hints}}" as="h" hint-placeholder-count="3">
+          <div class="pf" style="padding: 10px 12px; display: flex; gap: 12px; align-items: center">
+            <div class="inset" style="width: 48px; height: 48px; display: grid; place-items: center; flex: none"><img class="px" src="{{h.icon}}" alt="" style="width: 36px; height: 36px; filter: brightness(0) invert(0.32)"></div>
+            <div style="flex: 1; min-width: 0">
+              <div class="pxf" style="font-size: 16px; color: #c4b39c">Something {{h.size}}</div>
+              <div style="font-size: 14px; color: #e6dacb; line-height: 1.3">{{h.clue}}</div>
+            </div>
+            <sc-if value="{{h.ready}}" hint-placeholder-val="{{ true }}">
+              <span class="chip" style="font-size: 12px; color: #7cc4ff; flex: none">Have it</span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span class="lbl">Known</span>
+        <span style="font-size: 13px; color: #c4b39c">Tap to fill the bench</span>
+      </div>
+      <sc-for list="{{known}}" as="k" hint-placeholder-count="3">
+        <button class="pbtn" onClick="{{k.onFill}}" style="justify-content: flex-start; padding: 8px 12px 10px; gap: 12px; text-align: left; width: 100%; opacity: {{k.opacity}}">
+          <div class="inset" style="width: 44px; height: 44px; display: grid; place-items: center; flex: none"><img class="px" src="{{k.icon}}" alt="" style="width: 34px; height: 34px"></div>
+          <div style="flex: 1; min-width: 0; font-family: 'Rubik', system-ui, sans-serif">
+            <div class="pxf" style="font-size: 17px">{{k.name}}</div>
+            <div style="font-size: 13px; color: #c4b39c">{{k.cost}}</div>
+          </div>
+          <span class="pxf" style="font-size: 15px; color: #f2c14e">×{{k.yield}}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span class="lbl">Your materials</span>
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="font-size: 12px; color: #9a8a77; text-transform: uppercase; letter-spacing: 0.06em">{{g.name}}</div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+              <button class="pbtn tile {{it.cls}}" onClick="{{it.onPut}}" aria-label="Put {{it.name}} on the bench">
+                <img class="px" src="{{it.icon}}" alt="" style="width: 32px; height: 32px">
+                <span class="nm">{{it.name}}</span>
+                <span class="ct">{{it.have}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div class="pf" style="padding: 10px 12px; display: flex; gap: 12px; align-items: center">
+      <img class="px" src="/_blob/046c6c6a13af022ac09d677b4296a2ad" alt="" style="width: 40px; height: 40px">
+      <div style="flex: 1; min-width: 0">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <span class="pxf" style="font-size: 16px">Stone pick</span>
+          <span style="font-size: 13px; color: #c4b39c">Power 3 · Speed 100%</span>
+        </div>
+        <div class="inset" style="height: 10px; margin-top: 6px"><div style="width: 72%; height: 100%; background: #9fdc7c"></div></div>
+      </div>
+      <button class="pbtn" style="height: 44px; padding: 0 12px; font-size: 15px; flex: none">Sharpen</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const B = '/_blob/';
+const MATS = {
+  stone: ['Stone', B + 'ebeeebe4e5eab24934534ccef3f5519b', 20], clay: ['Clay', B + '5733cb5b7140d5115cd8fabedab7d81d', 16],
+  sand: ['Sand', B + '45039e26a7728dfeee0c9e8bb9aafe2a', 12], quartz: ['Quartz', B + '3203df87e2719373a88dae211bd23287', 6],
+  basalt: ['Basalt', B + '629fad75f9f11c4c0c03c39c969dab59', 6],
+  rootwood: ['Rootwood', B + '5ef361adc794a04701be626d5c75a83e', 6], coal: ['Coal', B + 'f095546d2b9dc9f3d7311b098f8a6106', 12],
+  'copper-ingot': ['Copper ingot', B + '40afd1b6fceb552e7175e06787d0f8f6', 16], 'tin-ingot': ['Tin ingot', B + '80e3ff0c61dac43b2e7bd652977cbf51', 10],
+  'gold-ingot': ['Gold ingot', B + 'f5194c8946cc00ffdefe2d5060347cdc', 5], 'iron-ingot': ['Iron ingot', B + '528fd16f46b3d52b9b422e5c86e80eb2', 5],
+  'copper-ore': ['Copper ore', B + 'a51ee08e524495750f9aca8ae5304399', 10], 'tin-ore': ['Tin ore', B + '5744c558544edb96c8f8a609689e2dc5', 10],
+  'gold-ore': ['Gold ore', B + '29f8802ccbdbce3ea6187411577ea582', 6], 'iron-ore': ['Iron ore', B + '5058954766f15a10b226d70cd454db8a', 6]
+};
+const GROUPS = [
+  ['Stone and earth', ['stone', 'clay', 'sand', 'quartz', 'basalt']],
+  ['Wood and fuel', ['rootwood', 'coal']],
+  ['Metal', ['copper-ingot', 'tin-ingot', 'gold-ingot', 'iron-ingot']],
+  ['Ore', ['copper-ore', 'tin-ore', 'gold-ore', 'iron-ore']]
+];
+const ICON = {
+  torch: B + 'e018ab828398e75e86fd039d13135e25', chest: B + 'd6c2261ee19af6add1ed8865c5697c8b',
+  boots: B + '04461b5473ec68ec411ba43efe85ba03', suit: B + '4be012699eba4dfe812b08a07be46121',
+  furnace: B + 'f3f254d4069d52b3189618a92decad31', kiln: B + '5f0fd2d1df64b9ba9cfbc0b45e9f7589'
+};
+const WALL = ['stone', 'basalt', 'quartz'];
+const INGOT = ['copper-ingot', 'tin-ingot', 'gold-ingot', 'iron-ingot'];
+const low = (k) => MATS[k][0].toLowerCase();
+
+function match(keys) {
+  const s = keys.slice().sort();
+  const has = (k) => s.indexOf(k) >= 0;
+  const one = (list) => s.find((k) => list.indexOf(k) >= 0);
+  if (s.length === 2 && has('rootwood') && has('coal')) return { t: 'torch', name: 'Torch (coal)', icon: ICON.torch, yield: 4, cost: [['rootwood', 1], ['coal', 1]], stats: 'Light 12 · burns about 9 min' };
+  if (s.length === 1 && ['stone', 'clay', 'rootwood', 'copper-ingot', 'iron-ingot'].indexOf(s[0]) >= 0) return { t: 'chest', name: 'Chest (' + low(s[0]) + ')', icon: ICON.chest, yield: 1, cost: [[s[0], 6]], stats: 'Holds 5000 weight' };
+  if (s.length === 2 && has('coal') && one(INGOT)) { const m = one(INGOT); return { t: 'boots', name: 'Rocket boots (' + low(m).replace(' ingot', '') + ')', icon: ICON.boots, yield: 1, cost: [[m, 3], ['coal', 2]], stats: 'Thrust from the air: tap to brake a fall' }; }
+  if (s.length === 2 && has('rootwood') && (one(WALL) || has('clay'))) { const m = one(WALL) || 'clay'; return { t: 'suit', name: 'Heat suit (' + low(m) + ')', icon: ICON.suit, yield: 1, cost: [[m, 4], ['rootwood', 2]], stats: 'Shrugs off heat in the deep' }; }
+  if (s.length === 3 && has('clay') && has('sand') && one(WALL)) { const m = one(WALL); return { t: 'kiln', name: 'Kiln (' + low(m) + ', clay)', icon: ICON.kiln, yield: 1, cost: [[m, 6], ['clay', 2], ['sand', 2]], stats: 'Holds 800° · fires clay, sand and stone' }; }
+  if (s.length === 2 && has('clay') && one(WALL)) { const m = one(WALL); return { t: 'furnace', name: 'Furnace (' + low(m) + ', clay)', icon: ICON.furnace, yield: 1, cost: [[m, 6], ['clay', 2]], stats: 'Holds 800° · smelts tin, gold, copper, iron' }; }
+  return null;
+}
+
+const HINTS = [
+  { t: 'boots', size: 'to wear', clue: 'Something metal, and something that burns hot.', icon: ICON.boots, need: [['copper-ingot', 3], ['coal', 2]] },
+  { t: 'suit', size: 'to wear', clue: 'A hard shell, and something soft to line it.', icon: ICON.suit, need: [['stone', 4], ['rootwood', 2]] },
+  { t: 'kiln', size: 'to place', clue: 'Like a furnace, but standing on sand.', icon: ICON.kiln, need: [['stone', 6], ['clay', 2], ['sand', 2]] }
+];
+const KNOWN0 = [
+  { t: 'torch', keys: ['rootwood', 'coal'] },
+  { t: 'chest', keys: ['stone'] },
+  { t: 'furnace', keys: ['stone', 'clay'] }
+];
+
+class Component extends DCLogic {
+  s() { return Object.assign({ slots: ['stone', 'clay'], known: KNOWN0, have: {}, msg: null }, this.state || {}); }
+  haveOf(st, k) { return st.have[k] !== undefined ? st.have[k] : MATS[k][2]; }
+
+  renderVals() {
+    const st = this.s();
+    const r = st.slots.length ? match(st.slots) : null;
+    const isKnown = r && st.known.some((k) => k.t === r.t);
+    const afford = r && r.cost.every(([k, n]) => this.haveOf(st, k) >= n);
+
+    const slots = [0, 1, 2].map((i) => {
+      const k = st.slots[i];
+      return {
+        icon: k ? MATS[k][1] : null,
+        border: k ? 'solid' : 'dashed',
+        label: k ? 'Take ' + MATS[k][0] + ' off the bench' : 'Empty slot',
+        onTap: () => k && this.setState({ slots: st.slots.filter((x, j) => j !== i), msg: null })
+      };
+    });
+
+    const result = r ? {
+      icon: r.icon,
+      filter: isKnown ? 'none' : 'brightness(0) invert(0.55)',
+      title: (isKnown ? r.name : 'Something new…') + (r.yield > 1 ? ' ×' + r.yield : ''),
+      nameColor: isKnown ? '#f3e9da' : '#f2c14e',
+      stats: r.stats,
+      costText: r.cost.map(([k, n]) => n + ' ' + low(k) + ' (' + this.haveOf(st, k) + ')').join(', ')
+    } : null;
+
+    const known = st.known.map((kn) => {
+      const m = match(kn.keys);
+      const ok = m.cost.every(([k, n]) => this.haveOf(st, k) >= n);
+      return {
+        name: m.name, icon: m.icon, yield: m.yield, opacity: ok ? 1 : 0.5,
+        cost: m.cost.map(([k, n]) => n + ' ' + low(k)).join(' + '),
+        onFill: () => this.setState({ slots: kn.keys.slice(), msg: null })
+      };
+    });
+
+    const hints = HINTS.filter((h) => !st.known.some((k) => k.t === h.t)).map((h) => ({
+      icon: h.icon, size: h.size, clue: h.clue,
+      ready: h.need.every(([k, n]) => this.haveOf(st, k) >= n)
+    }));
+
+    const groups = GROUPS.map(([name, keys]) => ({
+      name,
+      items: keys.map((k) => ({
+        name: MATS[k][0], icon: MATS[k][1], have: this.haveOf(st, k),
+        cls: st.slots.indexOf(k) >= 0 ? 'on' : this.haveOf(st, k) === 0 ? 'spent' : '',
+        onPut: () => {
+          if (st.slots.indexOf(k) >= 0) return this.setState({ slots: st.slots.filter((x) => x !== k), msg: null });
+          if (st.slots.length >= 3) return this.setState({ msg: 'The bench holds three. Tap one to take it off.' });
+          this.setState({ slots: st.slots.concat([k]), msg: null });
+        }
+      }))
+    }));
+
+    return {
+      slots, result, noResult: !r,
+      resultBorder: r ? (isKnown ? '#4a3b30' : '#f2c14e') : '#0b0807',
+      resultGlow: r ? (isKnown ? 'rgba(255, 138, 42, 0.35)' : 'rgba(242, 193, 78, 0.5)') : 'transparent',
+      benchHint: st.slots.length ? 'Nothing comes of that. The hints below might help.' : 'Tap materials to try them together.',
+      cantMake: !afford,
+      makeLabel: !r ? 'Make' : afford ? (isKnown ? 'Make' : 'Try it') : 'Not enough',
+      make: () => {
+        if (!r || !afford) return;
+        const have = Object.assign({}, st.have);
+        r.cost.forEach(([k, n]) => { have[k] = this.haveOf(st, k) - n; });
+        const isNew = !isKnown;
+        this.setState({
+          have,
+          known: isNew ? st.known.concat([{ t: r.t, keys: st.slots.slice() }]) : st.known,
+          msg: isNew ? 'New recipe: ' + r.name : 'Made ' + (r.yield > 1 ? r.yield + ' ' : '') + r.name
+        });
+      },
+      msg: st.msg,
+      known, hints, hasHints: hints.length > 0, groups
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -571,6 +571,48 @@
         "light": "fog",
         "pattern": "ingot"
       }
+    },
+    {
+      "numId": 30,
+      "key": "kiln",
+      "name": "Kiln",
+      "solid": true,
+      "hardness": 3,
+      "toughness": 6,
+      "weight": 20,
+      "heatLimit": 10,
+      "conductivity": 1,
+      "fuel": 0,
+      "trait": null,
+      "kind": "furnace",
+      "visual": {
+        "base": "clay",
+        "dark": "soilDark",
+        "light": "clayLight",
+        "accent": "ember",
+        "accentLight": "gold",
+        "pattern": "kiln"
+      }
+    },
+    {
+      "numId": 31,
+      "key": "ware",
+      "name": "Kiln ware",
+      "solid": false,
+      "hardness": 0,
+      "toughness": 0,
+      "weight": 0,
+      "heatLimit": 10,
+      "conductivity": 1,
+      "fuel": 0,
+      "trait": null,
+      "kind": "ware",
+      "visual": {
+        "base": "clay",
+        "dark": "soilDark",
+        "light": "clayLight",
+        "pattern": "ware"
+      }
     }
   ]
 }

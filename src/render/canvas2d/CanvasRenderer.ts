@@ -11,7 +11,7 @@ import type { FreezeFx, GhostBlock, RenderFrame, Renderer, TileTint } from '../R
 import { ChunkCache } from './ChunkCache';
 import { createSurface, type Ctx2D, type Surface } from './surface';
 import { drawPlayer } from './playerSprite';
-import { FURNACE_MOUTH, drawIngot } from './proceduralTiles';
+import { FURNACE_MOUTH, drawIngot, drawWare } from './proceduralTiles';
 import { TileAtlas } from './TileAtlas';
 
 const CHUNK_PX = CHUNK_SIZE * TILE_PX;
@@ -219,7 +219,10 @@ export class CanvasRenderer implements Renderer {
     ctx.fillRect(x + scale, y + (h - 1 - fill) * scale, 2 * scale, fill * scale);
   }
 
-  /** Drawn once per item at twice the tile size, crisp, and kept. An ingot takes its metal's colours. */
+  /**
+   * Drawn once per item at twice the tile size, crisp, and kept. An ingot takes
+   * its metal's colours, and a kiln ware its kind's shape and its mix's colours.
+   */
   tileIcon(key: number): string {
     let url = this.icons.get(key);
     if (url === undefined) {
@@ -227,10 +230,12 @@ export class CanvasRenderer implements Renderer {
       c.width = c.height = TILE_PX * 2;
       const ctx = c.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;
-      const metal = this.materials.get(keyVariant(key))?.visual;
-      if (this.materials.get(keyMaterial(key))?.kind === 'ingot' && metal) {
+      const inner = this.materials.get(keyVariant(key));
+      const kind = this.materials.get(keyMaterial(key))?.kind;
+      if ((kind === 'ingot' || kind === 'ware') && inner?.visual) {
         const small = createSurface(TILE_PX, TILE_PX);
-        drawIngot(small.ctx, metal, 0, 0);
+        if (kind === 'ingot') drawIngot(small.ctx, inner.visual, 0, 0);
+        else drawWare(small.ctx, inner.visual, inner.ware ?? 'brick', 0, 0);
         ctx.drawImage(small.canvas, 0, 0, TILE_PX * 2, TILE_PX * 2);
       } else {
         this.atlas.drawMaterial(ctx, keyMaterial(key), 0, 0, TILE_PX * 2);

@@ -1,11 +1,11 @@
 import type { FurnaceTuning } from '@/content/tuning';
-import { Furnace, type FurnaceSnapshot, type FurnaceSpec } from './Furnace';
+import { Furnace, type FurnaceSnapshot, type FurnaceSpec, type Station } from './Furnace';
 
 /** What a save keeps of the furnaces: where each one is and its state. */
 export type FurnacesSnapshot = [x: number, y: number, furnace: FurnaceSnapshot][];
 
 /**
- * Every placed furnace, by tile. Like chests, furnaces live on the main thread
+ * Every placed furnace and kiln, by tile. Like chests, furnaces live on the main thread
  * with the pack, so loading and unloading is instant; the sim only knows the
  * tile, and hears from here when a furnace leaks heat or cracks.
  */
@@ -16,8 +16,8 @@ export class Furnaces {
 
   constructor(
     private readonly tuning: FurnaceTuning,
-    /** What a furnace of these walls and mortar is like. */
-    private readonly specOf: (walls: number, mortar: number) => FurnaceSpec,
+    /** What a furnace (or kiln) of these walls and mortar is like. */
+    private readonly specOf: (walls: number, mortar: number, station: Station) => FurnaceSpec,
     private readonly ambientAt: (y: number) => number,
   ) {}
 
@@ -34,10 +34,20 @@ export class Furnaces {
     return this.get(x, y)?.holdsAnything ?? false;
   }
 
-  create(x: number, y: number, walls: number, mortar: number): Furnace {
+  create(
+    x: number,
+    y: number,
+    walls: number,
+    mortar: number,
+    station: Station = 'furnace',
+  ): Furnace {
     const existing = this.get(x, y);
     if (existing) return existing;
-    const furnace = new Furnace(this.specOf(walls, mortar), this.tuning, this.ambientAt(y));
+    const furnace = new Furnace(
+      this.specOf(walls, mortar, station),
+      this.tuning,
+      this.ambientAt(y),
+    );
     this.byTile.set(tileKey(x, y), { x, y, furnace });
     this.revision++;
     return furnace;
@@ -53,7 +63,7 @@ export class Furnaces {
 
   restore(s: FurnacesSnapshot): void {
     this.byTile.clear();
-    for (const [x, y, f] of s) this.create(x, y, f.walls, f.mortar).restore(f);
+    for (const [x, y, f] of s) this.create(x, y, f.walls, f.mortar, f.station).restore(f);
     this.revision++;
   }
 }

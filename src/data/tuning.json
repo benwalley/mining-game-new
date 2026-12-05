@@ -223,5 +223,123 @@
     "maxBrittle": 0.8,
     "excellentAt": 0.75,
     "goodAt": 0.4
+  },
+  "kiln": {
+    "minerals": {
+      "clay": {
+        "role": "clay",
+        "fires": 550
+      },
+      "sand": {
+        "role": "glass",
+        "fires": 700
+      },
+      "quartz": {
+        "role": "glass",
+        "fires": 900
+      },
+      "mudstone": {
+        "role": "grog",
+        "fires": 600
+      },
+      "stone": {
+        "role": "grog",
+        "fires": 650
+      },
+      "slate": {
+        "role": "grog",
+        "fires": 650
+      },
+      "obsidian": {
+        "role": "grog",
+        "fires": 750
+      },
+      "basalt": {
+        "role": "grog",
+        "fires": 800
+      },
+      "elderstone": {
+        "role": "grog",
+        "fires": 1000
+      }
+    },
+    "minBinder": 0.25,
+    "kinds": [
+      {
+        "key": "glass",
+        "name": "Glass",
+        "when": {
+          "glass": 0.6
+        },
+        "add": {
+          "hardness": 2
+        },
+        "mul": {
+          "toughness": 0.5,
+          "weight": 0.85,
+          "conductivity": 0.5
+        }
+      },
+      {
+        "key": "stoneware",
+        "name": "Stoneware",
+        "when": {
+          "clay": 0.3,
+          "glass": 0.2
+        },
+        "add": {
+          "hardness": 3,
+          "toughness": 2,
+          "heatLimit": 2
+        },
+        "mul": {
+          "weight": 0.9,
+          "conductivity": 0.8
+        }
+      },
+      {
+        "key": "brick",
+        "name": "Brick",
+        "when": {
+          "grog": 0.3
+        },
+        "add": {
+          "hardness": 2,
+          "toughness": 1,
+          "heatLimit": 2.5
+        },
+        "mul": {
+          "conductivity": 0.7
+        }
+      },
+      {
+        "key": "fired-clay",
+        "name": "Fired clay",
+        "when": {},
+        "add": {
+          "hardness": 2,
+          "toughness": 1,
+          "heatLimit": 1.5
+        },
+        "mul": {
+          "weight": 0.9,
+          "conductivity": 0.8
+        }
+      }
+    ],
+    "twist": {
+      "bestMinShare": 0.15,
+      "width2": 0.25,
+      "narrowPerExtra": 0.6,
+      "goodChance": 0.7,
+      "nudgeMin": 0.1,
+      "nudgeMax": 0.5,
+      "heatNudgeMax": 0.15,
+      "extraMetalBoost": 0.3,
+      "brittlePerExtra": 0.3,
+      "maxBrittle": 0.8,
+      "excellentAt": 0.75,
+      "goodAt": 0.4
+    }
   }
 }

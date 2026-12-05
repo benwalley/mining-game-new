@@ -16,14 +16,25 @@ export type TilePattern =
   | 'boots'
   | 'suit'
   | 'furnace'
-  | 'ingot';
+  | 'kiln'
+  | 'ingot'
+  | 'ware';
 
 /**
  * How a material is used: blocks are placed in build mode, torches, chests and
- * furnaces with a tap, gear is worn, and ingots are only carried and crafted.
+ * furnaces (kilns too) with a tap, gear is worn, and ingots and kiln wares are
+ * only carried and crafted.
  */
-export type MaterialKind = 'block' | 'torch' | 'chest' | 'furnace' | 'gear' | 'ingot';
-const KINDS: readonly MaterialKind[] = ['block', 'torch', 'chest', 'furnace', 'gear', 'ingot'];
+export type MaterialKind = 'block' | 'torch' | 'chest' | 'furnace' | 'gear' | 'ingot' | 'ware';
+const KINDS: readonly MaterialKind[] = [
+  'block',
+  'torch',
+  'chest',
+  'furnace',
+  'gear',
+  'ingot',
+  'ware',
+];
 
 /** Where gear is worn: `air` holds the tool a tap in the air fires (rocket boots). */
 export type GearSlotKind = 'air' | 'body';
@@ -61,6 +72,8 @@ export interface MaterialDef {
   gearSlot: GearSlotKind | null;
   /** Set for ores: the name of the metal they smelt into ("Copper"). */
   metalName: string | null;
+  /** Set for kiln wares fired in play: their kind ("glass", "brick"…). */
+  ware?: string;
   visual: MaterialVisual | null;
 }
 
@@ -79,7 +92,9 @@ const PATTERNS: readonly TilePattern[] = [
   'boots',
   'suit',
   'furnace',
+  'kiln',
   'ingot',
+  'ware',
 ];
 
 /** Lookup of all materials by numeric id and by key. */

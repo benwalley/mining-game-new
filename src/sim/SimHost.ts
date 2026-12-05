@@ -481,11 +481,11 @@ export class SimHost {
     this.post({ type: 'torchTaken', x, y, variant, spent });
   }
 
-  /** A furnace cracked from the heat: its tile opens, and any metal inside spills out molten. */
+  /** A furnace (or kiln) cracked from the heat: its tile opens, and any metal inside spills out molten. */
   private crackFurnace(x: number, y: number, molten: number): void {
     const world = this.requireWorld();
     const { materials } = this.deps;
-    if (world.chunks.materialAt(x, y) !== materials.require('furnace').numId) return;
+    if (materials.get(world.chunks.materialAt(x, y))?.kind !== 'furnace') return;
     world.heat.holdTile(x, y, null);
     world.chunks.setMaterial(x, y, materials.air.numId);
     if (molten) world.fluids.setFluid(x, y, molten, FLUID_MAX);

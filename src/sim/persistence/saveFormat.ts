@@ -8,7 +8,7 @@ import type { WorldDims } from '@/core/world/constants';
  * When a record's shape changes: bump SAVE_VERSION and add a migration from the
  * previous version. Never edit an existing migration.
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface WorldMeta {
   saveVersion: number;
@@ -59,6 +59,8 @@ const chunkMigrations: Record<number, Migration> = {
   6: (r) => r,
   // v8 added alloys, which only the player record holds.
   7: (r) => r,
+  // v9 added kilns and their wares, which only the player record holds.
+  8: (r) => r,
 };
 const metaMigrations: Record<number, Migration> = {
   1: (r) => r,
@@ -68,6 +70,7 @@ const metaMigrations: Record<number, Migration> = {
   5: (r) => r,
   6: (r) => r,
   7: (r) => r,
+  8: (r) => r,
 };
 const entityMigrations: Record<number, Migration> = {
   1: (r) => r,
@@ -86,6 +89,9 @@ const entityMigrations: Record<number, Migration> = {
   6: (r) => r,
   // v8 added alloys and saved mixes to the player; old saves have none.
   7: (r) => r,
+  // v9 added kiln wares and saved kiln mixes to the player, and a station to each furnace;
+  // old saves have no wares, and a furnace without a station is a furnace.
+  8: (r) => r,
 };
 
 function migrate<T>(record: { saveVersion: number }, migrations: Record<number, Migration>): T {

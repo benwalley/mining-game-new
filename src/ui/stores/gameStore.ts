@@ -154,10 +154,12 @@ export interface ChestView {
 
 export const chestView = signal<ChestView | null>(null);
 
-/** The furnace open below the world, or null. The world keeps running while it's open. */
+/** The furnace or kiln open below the world, or null. The world keeps running while it's open. */
 export interface FurnaceView {
   x: number;
   y: number;
+  /** A kiln shares the furnace's sheet, with minerals in place of ingots. */
+  station: 'furnace' | 'kiln';
   name: string;
   /** Degrees now, where the fire is pulling it, the walls' safe limit and the ore's melting point. */
   temp: number;
@@ -183,9 +185,18 @@ export interface FurnaceView {
   loadable: PackItemView[];
   /** The crucible: ingots to mix, each with its share of the mix (summing to 100). */
   metals: { item: PackItemView; share: number }[];
-  /** What the mix comes to in base metals, and how hot it must get; null with fewer than two in it. */
-  mix: { name: string; melt: number | null; known: string | null } | null;
-  /** The alloy this furnace cast last, and how it came out against the plain average. */
+  /**
+   * What the mix comes to (in base metals, or minerals), how hot it must get,
+   * and in a kiln the kind of ware it fires to (null if it won't hold together).
+   * Null with too little in it to mix.
+   */
+  mix: {
+    name: string;
+    melt: number | null;
+    known: string | null;
+    kind?: string | null;
+  } | null;
+  /** The alloy (or ware) this furnace cast last, and how it came out against the plain average. */
   lastCast: {
     alloy: number;
     item: PackItemView;

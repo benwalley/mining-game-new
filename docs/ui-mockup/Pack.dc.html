@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pack</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e717459c64a8051678ae48c45b578073">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&amp;family=Rubik:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #17120f; color: #f3e9da; font-family: 'Rubik', system-ui, sans-serif; overflow: hidden">
+
+  <div style="padding: 16px 16px 12px; background: #1d1613; border-bottom: 2px solid #0b0807; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="flex: 1; min-width: 0">
+        <div class="pxf" style="font-size: 24px; line-height: 1.1; font-weight: 600">Pack</div>
+        <div style="font-size: 13px; color: #c4b39c; margin-top: 4px"><span class="pxf" style="font-size: 15px; color: #f3e9da">{{weight}}</span> / 1000 weight</div>
+      </div>
+      <a class="pbtn ghost" href="World.dc.html" aria-label="Close" style="width: 44px; height: 44px">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="#f3e9da" stroke-width="3" stroke-linecap="square"></path></svg>
+      </a>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px">
+      <sc-for list="{{segs}}" as="sg" hint-placeholder-count="20">
+        <div style="height: 10px; background: {{sg}}; border: 1px solid #0b0807"></div>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <div class="pf" style="padding: 6px 8px; display: flex; gap: 8px; align-items: center">
+        <div class="inset" style="width: 36px; height: 36px; display: grid; place-items: center"><img class="px" src="/_blob/04461b5473ec68ec411ba43efe85ba03" alt="" style="width: 28px; height: 28px"></div>
+        <div style="min-width: 0"><div class="lbl" style="font-size: 11px">Air</div><div style="font-size: 13px">Rocket boots</div></div>
+      </div>
+      <div class="pf" style="padding: 6px 8px; display: flex; gap: 8px; align-items: center; background: #1d1613">
+        <div style="width: 36px; height: 36px; border: 2px dashed #4a3b30"></div>
+        <div style="min-width: 0"><div class="lbl" style="font-size: 11px">Body</div><div style="font-size: 13px; color: #9a8a77">Nothing worn</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll" style="display: flex; gap: 6px; padding: 10px 16px 6px; overflow-x: auto; flex: none">
+    <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="6">
+      <button class="pbtn {{tb.cls}}" onClick="{{tb.onTap}}" style="height: 40px; padding: 0 12px; font-size: 15px; flex: none">{{tb.name}} <span style="color: #c4b39c; font-size: 13px">{{tb.count}}</span></button>
+    </sc-for>
+  </div>
+
+  <div class="scroll" style="flex: 1; padding: 8px 16px 12px">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="12">
+        <button class="pbtn tile {{it.cls}}" onClick="{{it.onTap}}" aria-label="{{it.name}}, {{it.count}}" style="position: relative">
+          <sc-if value="{{it.held}}" hint-placeholder-val="{{ false }}">
+            <span class="pxf" style="position: absolute; top: 3px; left: 4px; font-size: 10px; color: #1b0f06; background: #f2c14e; padding: 0 3px">HELD</span>
+          </sc-if>
+          <img class="px" src="{{it.icon}}" alt="" style="width: 32px; height: 32px">
+          <span class="nm">{{it.name}}</span>
+          <span class="ct">{{it.count}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{sel}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 12px 16px 18px; background: #1d1613; border-top: 2px solid #0b0807; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; gap: 12px; align-items: center">
+        <div class="inset" style="width: 56px; height: 56px; display: grid; place-items: center; flex: none"><img class="px" src="{{sel.icon}}" alt="" style="width: 44px; height: 44px"></div>
+        <div style="flex: 1; min-width: 0">
+          <div class="pxf" style="font-size: 19px; line-height: 1.15">{{sel.name}}</div>
+          <div style="font-size: 13px; color: #c4b39c; margin-top: 2px">{{sel.stats}}</div>
+          <div style="font-size: 13px; color: #9a8a77">{{sel.count}} × {{sel.unit}} = {{sel.total}} weight</div>
+        </div>
+      </div>
+      <sc-if value="{{dropping}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 6px; align-items: center">
+          <button class="pbtn ghost" style="width: 44px; height: 44px; font-size: 20px" onClick="{{less}}" aria-label="Fewer">−</button>
+          <div class="pxf" style="flex: 1; text-align: center; font-size: 22px">{{dropN}}</div>
+          <button class="pbtn ghost" style="width: 44px; height: 44px; font-size: 20px" onClick="{{more}}" aria-label="More">+</button>
+          <button class="pbtn" style="height: 44px; padding: 0 14px; font-size: 16px; background: #7a2418; box-shadow: inset 0 2px 0 #b0402e, inset 0 -4px 0 #4a140c" onClick="{{drop}}">Drop {{dropN}}</button>
+          <button class="pbtn ghost" style="height: 44px; padding: 0 10px; font-size: 15px" onClick="{{cancelDrop}}">Keep</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{notDropping}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: 2fr 44px 44px 1fr; gap: 6px">
+          <button class="pbtn fire" style="height: 48px; font-size: 18px; font-weight: 600" onClick="{{hold}}">{{holdLabel}}</button>
+          <button class="pbtn ghost" style="height: 48px" onClick="{{left}}" aria-label="Move earlier">
+            <svg width="14" height="14" viewBox="0 0 7 7" class="px" aria-hidden="true"><path d="M4 0h1v1H4v1H3v1H2v1h1v1h1v1h1v1H4V6H3V5H2V4H1V3h1V2h1V1h1z" fill="#f3e9da"></path></svg>
+          </button>
+          <button class="pbtn ghost" style="height: 48px" onClick="{{right}}" aria-label="Move later">
+            <svg width="14" height="14" viewBox="0 0 7 7" class="px" aria-hidden="true"><path d="M2 0h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2V6h1V5h1V4h1V3H4V2H3V1H2z" fill="#f3e9da"></path></svg>
+          </button>
+          <button class="pbtn ghost" style="height: 48px; font-size: 16px; color: #ff8f73" onClick="{{startDrop}}">Drop…</button>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const B = '/_blob/';
+const ITEMS0 = [
+  { id: 'stone', name: 'Stone', icon: B + 'ebeeebe4e5eab24934534ccef3f5519b', n: 20, w: 6, tab: 'Blocks', stats: 'Hardness 4 · Tough 5' },
+  { id: 'clay', name: 'Clay', icon: B + '5733cb5b7140d5115cd8fabedab7d81d', n: 16, w: 4, tab: 'Blocks', stats: 'Binds a kiln mix' },
+  { id: 'coal', name: 'Coal', icon: B + 'f095546d2b9dc9f3d7311b098f8a6106', n: 12, w: 3, tab: 'Blocks', stats: 'Fuel 9 · burns about 1000°' },
+  { id: 'rootwood', name: 'Rootwood', icon: B + '5ef361adc794a04701be626d5c75a83e', n: 6, w: 2, tab: 'Blocks', stats: 'Fuel 5 · burns about 550°' },
+  { id: 'sand', name: 'Sand', icon: B + '45039e26a7728dfeee0c9e8bb9aafe2a', n: 12, w: 4, tab: 'Blocks', stats: 'Melts into glass' },
+  { id: 'quartz', name: 'Quartz', icon: B + '3203df87e2719373a88dae211bd23287', n: 6, w: 3, tab: 'Blocks', stats: 'Hardness 6 · fires at 900°' },
+  { id: 'basalt', name: 'Basalt', icon: B + '629fad75f9f11c4c0c03c39c969dab59', n: 6, w: 8, tab: 'Blocks', stats: 'Hardness 7 · Tough 7' },
+  { id: 'copper-ore', name: 'Copper ore', icon: B + 'a51ee08e524495750f9aca8ae5304399', n: 10, w: 6, tab: 'Ore', stats: 'Smelts at 500°' },
+  { id: 'tin-ore', name: 'Tin ore', icon: B + '5744c558544edb96c8f8a609689e2dc5', n: 10, w: 5, tab: 'Ore', stats: 'Smelts at 300°' },
+  { id: 'gold-ore', name: 'Gold ore', icon: B + '29f8802ccbdbce3ea6187411577ea582', n: 6, w: 9, tab: 'Ore', stats: 'Smelts at 400°' },
+  { id: 'iron-ore', name: 'Iron ore', icon: B + '5058954766f15a10b226d70cd454db8a', n: 6, w: 8, tab: 'Ore', stats: 'Smelts at 700°' },
+  { id: 'copper-ingot', name: 'Copper ingot', icon: B + '40afd1b6fceb552e7175e06787d0f8f6', n: 10, w: 6, tab: 'Metal', stats: 'Strength 4 · Tough 5 · Melts 500°' },
+  { id: 'tin-ingot', name: 'Tin ingot', icon: B + '80e3ff0c61dac43b2e7bd652977cbf51', n: 10, w: 5, tab: 'Metal', stats: 'Strength 3 · Tough 3 · Melts 300°' },
+  { id: 'cuprite', name: 'Copper-tin 50/50', icon: B + 'ad71ede1f050824ec4df4733c36b7502', n: 20, w: 5, tab: 'Metal', stats: 'Good · Strength 3.8 · Tough 4.9 · Melts 430°' },
+  { id: 'iron-ingot', name: 'Iron ingot', icon: B + '528fd16f46b3d52b9b422e5c86e80eb2', n: 5, w: 8, tab: 'Metal', stats: 'Strength 6 · Tough 7 · Melts 700°' },
+  { id: 'fired-clay', name: 'Fired clay', icon: B + 'c406ad229db899bc06af84f3b29aa321', n: 8, w: 4, tab: 'Wares', stats: 'Ceramic · holds 950° · walls and mortar' },
+  { id: 'furnace', name: 'Furnace', icon: B + 'f3f254d4069d52b3189618a92decad31', n: 1, w: 20, tab: 'Stations', stats: 'Stone, clay · holds 800°' },
+  { id: 'kiln', name: 'Kiln', icon: B + '5f0fd2d1df64b9ba9cfbc0b45e9f7589', n: 1, w: 20, tab: 'Stations', stats: 'Stone, clay · holds 800°' },
+  { id: 'torch', name: 'Torch (coal)', icon: B + 'e018ab828398e75e86fd039d13135e25', n: 4, w: 1, tab: 'Stations', stats: 'Light 12 · about 9 min' },
+  { id: 'chest', name: 'Chest', icon: B + 'd6c2261ee19af6add1ed8865c5697c8b', n: 1, w: 30, tab: 'Stations', stats: 'Stone · holds 5000' }
+];
+const TABS = ['All', 'Blocks', 'Ore', 'Metal', 'Wares', 'Stations'];
+
+class Component extends DCLogic {
+  s() { return Object.assign({ items: ITEMS0, tab: 'All', sel: 'cuprite', held: 'stone', dropping: false, dropN: 1 }, this.state || {}); }
+  renderVals() {
+    const st = this.s();
+    const weight = st.items.reduce((a, i) => a + i.n * i.w, 0);
+    const filled = Math.round((weight / 1000) * 20);
+    const segs = Array.from({ length: 20 }, (_, i) => (i < filled ? (i < 16 ? '#f2c14e' : '#ff8a2a') : '#120d0b'));
+    const shown = st.items.filter((i) => st.tab === 'All' || i.tab === st.tab);
+    const sel = st.items.find((i) => i.id === st.sel) || null;
+    const move = (d) => {
+      const list = st.items.slice();
+      const i = list.findIndex((x) => x.id === st.sel);
+      let j = i + d;
+      while (j >= 0 && j < list.length && st.tab !== 'All' && list[j].tab !== st.tab) j += d;
+      if (j < 0 || j >= list.length) return;
+      const t = list[i]; list[i] = list[j]; list[j] = t;
+      this.setState({ items: list });
+    };
+    return {
+      weight,
+      segs,
+      tabs: TABS.map((t) => ({
+        name: t,
+        count: t === 'All' ? st.items.length : st.items.filter((i) => i.tab === t).length,
+        cls: st.tab === t ? 'fire' : 'ghost',
+        onTap: () => this.setState({ tab: t })
+      })),
+      items: shown.map((i) => ({
+        name: i.name, icon: i.icon, count: i.n, held: st.held === i.id,
+        cls: st.sel === i.id ? 'on' : '',
+        onTap: () => this.setState({ sel: i.id, dropping: false, dropN: 1 })
+      })),
+      sel: sel ? { name: sel.name, icon: sel.icon, stats: sel.stats, count: sel.n, unit: sel.w, total: sel.n * sel.w } : null,
+      holdLabel: sel && st.held === sel.id ? 'Held' : 'Hold',
+      hold: () => this.setState({ held: st.sel }),
+      left: () => move(-1),
+      right: () => move(1),
+      dropping: st.dropping,
+      notDropping: !st.dropping,
+      dropN: st.dropN,
+      startDrop: () => this.setState({ dropping: true, dropN: 1 }),
+      cancelDrop: () => this.setState({ dropping: false }),
+      less: () => this.setState({ dropN: Math.max(1, st.dropN - 1) }),
+      more: () => this.setState({ dropN: Math.min(sel ? sel.n : 1, st.dropN + 1) }),
+      drop: () => {
+        const items = st.items.map((i) => (i.id === st.sel ? Object.assign({}, i, { n: i.n - st.dropN }) : i)).filter((i) => i.n > 0);
+        this.setState({ items, dropping: false, dropN: 1, sel: items.some((i) => i.id === st.sel) ? st.sel : null });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

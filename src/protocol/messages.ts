@@ -5,6 +5,7 @@ import type { PickSnapshot } from '@/game/craft/Pick';
 import type { ChestsSnapshot } from '@/game/pack/Chests';
 import type { FurnacesSnapshot } from '@/game/furnace/Furnaces';
 import type { AlloyBookSnapshot } from '@/game/furnace/alloys';
+import type { WareBookSnapshot } from '@/game/furnace/wares';
 
 /**
  * Messages between the main thread (input, rendering, player) and the
@@ -12,7 +13,7 @@ import type { AlloyBookSnapshot } from '@/game/furnace/alloys';
  * plain, structured-cloneable data so the same protocol could later be carried
  * over a network.
  */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 
 /** Which generator builds a world: the real layered world or the flat test world. */
 export type WorldKind = 'layered' | 'test';
@@ -48,6 +49,8 @@ export interface PlayerSnapshot {
   furnaces?: FurnacesSnapshot;
   /** Missing in saves from before alloys (v8 adds them): none made, no recipes saved. */
   alloys?: AlloyBookSnapshot;
+  /** Missing in saves from before kilns (v9 adds them): no wares fired, no kiln mixes saved. */
+  wares?: WareBookSnapshot;
 }
 
 export interface WorldInfo {

@@ -170,7 +170,7 @@ export class FeedbackDirector {
     events.on('furnaceCracked', (e) => {
       this.audio.furnaceCracked();
       this.haptics.tick();
-      this.debris(e.x, e.y, this.materials.require('furnace').numId, 16, 6);
+      this.debris(e.x, e.y, this.materials.require(e.kiln ? 'kiln' : 'furnace').numId, 16, 6);
       this.particles.burst(
         e.x + 0.5,
         e.y + 0.5,

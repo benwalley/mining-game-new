@@ -16,6 +16,7 @@ import { CraftController } from '@/game/craft/CraftController';
 import { itemKey, keyMaterial, keyVariant, keyVariant2 } from '@/game/craft/itemKey';
 import { AlloyBook, isAlloyId } from '@/game/furnace/alloys';
 import { furnaceHold, type FurnaceRules } from '@/game/furnace/Furnace';
+import { WareBook, isWareId, loadMinerals } from '@/game/furnace/wares';
 import { FurnaceController } from '@/game/furnace/FurnaceController';
 import { Furnaces } from '@/game/furnace/Furnaces';
 import { Pick } from '@/game/craft/Pick';
@@ -96,6 +97,7 @@ export class Game {
   private readonly chests: Chests;
   private readonly furnaces: Furnaces;
   private readonly alloys: AlloyBook;
+  private readonly wares: WareBook;
   private readonly furnaceCtl: FurnaceController;
   private readonly gear: Gear;
   private readonly boots: Boots;
@@ -148,8 +150,9 @@ export class Game {
     const game = new Game(deps, world);
     if (player) {
       game.player.restore(player);
-      // Alloys first: the pack, pick and gear may be made of them.
+      // Alloys and wares first: the pack, pick, gear and furnaces may be made of them.
       if (player.alloys) game.alloys.restore(player.alloys);
+      if (player.wares) game.wares.restore(player.wares);
       if (player.pack) game.pack.restore(player.pack);
       if (player.pick) game.pick.restore(player.pick);
       if (player.recipes) game.recipes.restore(player.recipes);
@@ -240,11 +243,25 @@ export class Game {
       );
     this.furnaces = new Furnaces(
       tuning.furnace,
-      (walls, mortar) => ({ walls, mortar, hold: holdOf(walls, mortar), w: 1, h: 1 }),
+      (walls, mortar, station) => ({
+        station,
+        walls,
+        mortar,
+        hold: holdOf(walls, mortar),
+        w: 1,
+        h: 1,
+      }),
       ambientAt,
     );
     const ingot = materials.require('ingot').numId;
-    this.alloys = new AlloyBook(materials, world.seed, tuning.alloy, () => this.alloysInUse());
+    this.alloys = new AlloyBook(materials, world.seed, tuning.alloy, () =>
+      this.idsInUse(isAlloyId),
+    );
+    const minerals = loadMinerals(tuning.kiln, materials);
+    this.wares = new WareBook(materials, minerals, world.seed, tuning.kiln, () =>
+      this.idsInUse(isWareId),
+    );
+    const ware = materials.require('ware').numId;
     // Only plain ores melt into ingots, and only plain materials burn.
     const furnaceRules: FurnaceRules = {
       fuelOf: (key) =>
@@ -266,7 +283,20 @@ export class Game {
         return alloy ? itemKey(ingot, alloy.id) : null;
       },
     };
-    const furnaceId = materials.require('furnace').numId;
+    // A kiln takes plain minerals only, and fires any mix that holds together.
+    const kilnRules: FurnaceRules = {
+      fuelOf: furnaceRules.fuelOf,
+      meltOf: () => null,
+      ingotOf: () => 0,
+      castMeltOf: (key) => (keyVariant(key) === 0 ? (minerals.get(key)?.fires ?? null) : null),
+      alloyOf: (mix) => {
+        const w = this.wares.wareFor(this.wares.compositionOf(mix));
+        return w ? itemKey(ware, w.id) : null;
+      },
+      mixMeltOf: (mix) => this.wares.fireHeat(this.wares.compositionOf(mix)),
+      canMix: (mix) => this.wares.kindOf(this.wares.compositionOf(mix)) !== null,
+    };
+    const isStation = (m: number) => materials.get(m)?.kind === 'furnace';
     this.dig = new DigSystem(
       tuning.dig,
       tuning.input,
@@ -278,21 +308,21 @@ export class Game {
       this.pick,
       (x, y) => this.chests.isLocked(x, y) || this.furnaces.isLocked(x, y),
       (x, y, m) => {
-        const f = m === furnaceId ? this.furnaces.get(x, y) : undefined;
+        const f = isStation(m) ? this.furnaces.get(x, y) : undefined;
         return f ? itemKey(m, f.spec.walls, f.spec.mortar) : m;
       },
     );
     const chest = materials.require('chest').numId;
     this.events.on('tileBroken', (e) => {
       if (e.material === chest) this.chests.remove(e.x, e.y);
-      if (e.material === furnaceId) this.furnaceCtl.removed(e.x, e.y);
+      if (isStation(e.material)) this.furnaceCtl.removed(e.x, e.y);
     });
     this.furnaceCtl = new FurnaceController({
       tuning: tuning.furnace,
       materials,
       fluids,
       furnaces: this.furnaces,
-      rules: furnaceRules,
+      rules: { furnace: furnaceRules, kiln: kilnRules },
       pack: this.pack,
       mirror: this.mirror,
       sim,
@@ -304,6 +334,7 @@ export class Game {
       }),
       itemView: (key, count) => this.packCtl.itemView(key, count),
       alloys: this.alloys,
+      wares: this.wares,
       ingot,
     });
     toolPower.value = this.dig.toolPower;
@@ -556,15 +587,19 @@ export class Game {
     this.events.on('digLocked', (e) => {
       if (performance.now() - lockedAt < 2500) return;
       lockedAt = performance.now();
+      const m = this.deps.materials.get(e.material);
       toast(
-        e.material === this.deps.materials.require('furnace').numId
-          ? 'Empty the furnace and let the fire go out to pick it up'
+        m?.kind === 'furnace'
+          ? `Empty the ${m.name.toLowerCase()} and let the fire go out to pick it up`
           : 'Empty the chest to pick it up',
       );
     });
-    this.events.on('furnaceStrain', () => toast('The furnace is too hot! Ease off the air'));
-    this.events.on('furnaceCracked', () =>
-      toast('The furnace cracked. Its walls couldn’t hold that heat'),
+    const station = (kiln: boolean) => (kiln ? 'kiln' : 'furnace');
+    this.events.on('furnaceStrain', (e) =>
+      toast(`The ${station(e.kiln)} is too hot! Ease off the air`),
+    );
+    this.events.on('furnaceCracked', (e) =>
+      toast(`The ${station(e.kiln)} cracked. Its walls couldn’t hold that heat`),
     );
     this.events.on('tileBroken', () => {
       if (this.pick.dull && !this.wasDull)
@@ -797,26 +832,29 @@ export class Game {
         gear: this.gear.snapshot(),
         furnaces: this.furnaces.snapshot(),
         alloys: this.alloys.snapshot(),
+        wares: this.wares.snapshot(),
       },
     });
   }
 
   private stuffStamp(): string {
-    return `${this.pack.revision}/${this.pick.revision}/${this.recipes.revision}/${this.chests.version}/${this.gear.revision}/${this.furnaces.revision}/${this.alloys.revision}`;
+    return `${this.pack.revision}/${this.pick.revision}/${this.recipes.revision}/${this.chests.version}/${this.gear.revision}/${this.furnaces.revision}/${this.alloys.revision}/${this.wares.revision}`;
   }
 
-  /** Alloys something still holds or is made of, so a full alloy book only reuses the rest. */
-  private alloysInUse(): Set<number> {
+  /** Alloys (or wares) something still holds or is made of, so a full book only reuses the rest. */
+  private idsInUse(isId: (id: number) => boolean): Set<number> {
     const ids = new Set<number>();
     const note = (key: number | null) => {
       if (key === null) return;
       for (const v of [keyMaterial(key), keyVariant(key), keyVariant2(key)])
-        if (isAlloyId(v)) ids.add(v);
+        if (isId(v)) ids.add(v);
     };
     for (const { numId } of this.pack.items) note(numId);
     for (const [, , items] of this.chests.snapshot()) for (const [key] of items) note(key);
     for (const { furnace } of this.furnaces.all()) {
       for (const s of [...furnace.metals, ...furnace.out]) note(s.key);
+      // A furnace built of brick stays made of it.
+      note(itemKey(0, furnace.spec.walls, furnace.spec.mortar));
     }
     note(this.gear.get('air'));
     note(this.gear.get('body'));

@@ -52,6 +52,12 @@ No numbers appear in the HUD. Numbers are fine inside the crafting sheet and jou
 > **Decided since (owner, 2026-11-02):** the full pack opens with a **gear row**: an Air slot
 > (rocket boots) and a Body slot (heat suit). Gear in the list has a Wear button instead of
 > Hold, tapping a worn slot takes it off, and tapping gear in the fan wears it.
+>
+> **Decided since (owner, 2026-11-28):** the menus get a **pixel-framed** look: chunky beveled
+> panels, a warm stone palette, a pixel font for titles and numbers, and named item tiles. The
+> full pack becomes a grid with tabs (All, Blocks, Ore, Metal, Wares, Stations) and one detail
+> bar for the selected item, and dropping asks how many first. Not built yet; the plan and
+> mockup are in [`docs/ui-redesign.md`](../ui-redesign.md).
 
 ### Talking to creatures
 

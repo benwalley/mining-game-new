@@ -111,6 +111,22 @@ describe('CraftController', () => {
     expect(pack.count(id('stone'))).toBe(0);
   });
 
+  it('finds a kiln once sand is added for its floor, and says what it can fire', () => {
+    const { ctl, pack } = setup();
+    pack.add(id('stone'), 6);
+    pack.add(id('clay'), 2);
+    pack.add(id('sand'), 2);
+    ctl.put(id('stone'));
+    ctl.put(id('clay'));
+    ctl.put(id('sand'));
+    const result = craftView.value!.result!;
+    expect(result.name).toBe('Kiln');
+    // Quartz fires at 900°, too hot for stone walls.
+    expect(result.stats).toEqual(['Holds 800°', 'Fires clay, sand']);
+    ctl.make();
+    expect(pack.count(itemKey(id('kiln'), id('stone'), id('clay')))).toBe(1);
+  });
+
   it('takes ingots in its slots, but not other crafted things', () => {
     const { ctl, pack } = setup();
     const ingot = itemKey(id('ingot'), id('copper'));

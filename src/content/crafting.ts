@@ -14,12 +14,20 @@ export interface PartDef {
    * null. Alloys are made in play, so they can't be listed.
    */
   alloyIngot: number | null;
+  /**
+   * Whether a kiln ware fits ("ware:ceramic", "ware:glass"). Wares are fired in
+   * play too, so this asks the material registry for the ware's kind.
+   */
+  fitsWare?: (key: number) => boolean;
 }
 
 /** Whether a pack key fits a part. */
 export const partFits = (part: PartDef, key: number): boolean =>
   part.accepts.includes(key) ||
-  (part.alloyIngot !== null && keyMaterial(key) === part.alloyIngot && isAlloyId(keyVariant(key)));
+  (part.alloyIngot !== null &&
+    keyMaterial(key) === part.alloyIngot &&
+    isAlloyId(keyVariant(key))) ||
+  (part.fitsWare?.(key) ?? false);
 
 export interface TemplateDef {
   key: string;
@@ -54,11 +62,31 @@ export interface PickFits {
 
 const INGOT_PREFIX = 'ingot:';
 const ANY_ALLOY = 'ingot:alloy';
+const WARE_PREFIX = 'ware:';
+/** The ware kinds each "ware:" group in the data stands for. */
+const WARE_GROUPS: Readonly<Record<string, readonly string[]>> = {
+  ceramic: ['fired-clay', 'brick', 'stoneware'],
+  glass: ['glass'],
+};
 
 /** Parses the bundled crafting data, resolving material keys to numIds. */
 export function loadCrafting(materials: MaterialRegistry): CraftingData {
   const ingot = materials.require('ingot').numId;
-  const named = (names: readonly string[]) => names.filter((n) => n !== ANY_ALLOY);
+  const ware = materials.require('ware').numId;
+  const named = (names: readonly string[]) =>
+    names.filter((n) => n !== ANY_ALLOY && !n.startsWith(WARE_PREFIX));
+  const wareFit = (names: readonly string[]) => {
+    const kinds = names
+      .filter((n) => n.startsWith(WARE_PREFIX))
+      .flatMap((n) => {
+        const group = WARE_GROUPS[n.slice(WARE_PREFIX.length)];
+        if (!group) throw new Error(`Unknown ware group "${n}"`);
+        return group;
+      });
+    if (!kinds.length) return undefined;
+    return (key: number) =>
+      keyMaterial(key) === ware && kinds.includes(materials.get(keyVariant(key))?.ware ?? '');
+  };
   /** "stone" is plain stone; "ingot:copper" is a copper ingot. */
   const key = (name: string) =>
     name.startsWith(INGOT_PREFIX)
@@ -77,6 +105,7 @@ export function loadCrafting(materials: MaterialRegistry): CraftingData {
       ...p,
       accepts: ids(p.accepts),
       alloyIngot: p.accepts.includes(ANY_ALLOY) ? ingot : null,
+      fitsWare: wareFit(p.accepts),
     }));
     const keeps: readonly string[] = ('keeps' in raw ? raw.keeps : undefined) ?? [];
     if (keeps.length > 2) throw new Error(`Template "${raw.key}": keeps at most two parts`);

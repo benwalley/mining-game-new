@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Furnace station</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/e717459c64a8051678ae48c45b578073">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&amp;family=Rubik:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; display: flex; flex-direction: column; background: #17120f; color: #f3e9da; font-family: 'Rubik', system-ui, sans-serif; overflow: hidden; position: relative; box-sizing: border-box">
+
+  <div style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; background: #1d1613; border-bottom: 2px solid #0b0807">
+    <img class="px" src="{{stationIcon}}" alt="" style="width: 40px; height: 40px">
+    <div style="flex: 1; min-width: 0">
+      <div class="pxf" style="font-size: 24px; line-height: 1.1; font-weight: 600">{{title}}</div>
+      <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: #c4b39c">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" fill="#7cc4ff"></rect><rect x="7" y="1" width="3" height="10" fill="#7cc4ff"></rect></svg>
+        <span>World paused. Nothing burns until you close.</span>
+      </div>
+    </div>
+    <a class="pbtn ghost" href="World.dc.html" aria-label="Close" style="width: 44px; height: 44px">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="#f3e9da" stroke-width="3" stroke-linecap="square"></path></svg>
+    </a>
+  </div>
+
+  <div class="scroll" style="flex: 1; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+      <div class="pf" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #2c2a1a">
+        <div class="inset" style="width: 44px; height: 44px; display: grid; place-items: center"><img class="px" src="{{ready.icon}}" alt="" style="width: 32px; height: 32px"></div>
+        <div style="flex: 1; min-width: 0">
+          <div class="lbl" style="color: #f2c14e">Ready from last time</div>
+          <div style="font-size: 15px; margin-top: 2px">{{ready.name}} <span class="pxf" style="color: #f2c14e">×{{ready.n}}</span></div>
+        </div>
+        <button class="pbtn" style="height: 44px; padding: 0 14px; font-size: 16px" onClick="{{takeAll}}">Take all</button>
+      </div>
+    </sc-if>
+
+    <div class="pf lit" style="padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; gap: 14px; align-items: center">
+        <div class="inset" style="width: 96px; height: 96px; display: grid; place-items: center; position: relative; overflow: hidden; flex: none">
+          <div class="glow" style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 62%, {{glowColor}} 0%, transparent {{glowR}}%)"></div>
+          <img class="px" src="{{stationIcon}}" alt="" style="width: 80px; height: 80px; position: relative">
+        </div>
+        <div style="flex: 1; min-width: 0">
+          <div class="lbl">Fire will reach</div>
+          <div class="pxf" style="font-size: 44px; line-height: 1; font-weight: 700; color: {{tempColor}}; margin-top: 2px">{{target}}°</div>
+          <div class="chip" style="margin-top: 8px; color: {{verdictColor}}">{{verdictShort}}</div>
+        </div>
+      </div>
+
+      <div style="position: relative; height: 58px">
+        <sc-if value="{{hasMelt}}" hint-placeholder-val="{{ true }}">
+          <div class="pxf" style="position: absolute; top: 0; left: {{meltPct}}%; transform: translateX(-50%); font-size: 13px; color: #f2c14e; white-space: nowrap">{{meltWord}} {{melt}}°</div>
+          <div style="position: absolute; top: 16px; left: {{meltPct}}%; width: 4px; height: 26px; margin-left: -2px; background: #f2c14e; z-index: 2"></div>
+        </sc-if>
+        <div class="inset" style="position: absolute; top: 18px; left: 0; right: 0; height: 18px; overflow: hidden">
+          <div class="hatch" style="position: absolute; top: 0; bottom: 0; left: {{wallsPct}}%; right: 0"></div>
+          <div style="position: absolute; top: 0; bottom: 0; left: 0; width: {{targetPct}}%; background: {{tempColor}}"></div>
+        </div>
+        <div style="position: absolute; top: 16px; left: {{wallsPct}}%; width: 4px; height: 26px; margin-left: -2px; background: #ff6b4a; z-index: 2"></div>
+        <div class="pxf" style="position: absolute; top: 42px; left: {{wallsPct}}%; transform: translateX(-50%); font-size: 13px; color: #ff8f73; white-space: nowrap">walls crack {{walls}}°</div>
+      </div>
+
+      <div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between">
+          <span class="lbl">Air</span>
+          <span class="pxf" style="font-size: 20px; color: #7cc4ff">{{air}}%</span>
+        </div>
+        <input class="pxr" type="range" min="0" max="100" step="1" value="{{air}}" aria-label="Air" onInput="{{setAir}}" style="background: linear-gradient(90deg, #7cc4ff {{air}}%, #120d0b {{air}}%)">
+        <div style="font-size: 13px; color: #c4b39c">More air: hotter and faster, but fuel burns quicker.</div>
+      </div>
+    </div>
+
+    <div class="pf" style="padding: 12px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span class="lbl">{{potName}}</span>
+        <span style="font-size: 13px; color: #c4b39c">{{potNote}}</span>
+      </div>
+
+      <sc-if value="{{isMix}}" hint-placeholder-val="{{ true }}">
+        <div class="inset" style="display: flex; height: 18px; padding: 0">
+          <sc-for list="{{bar}}" as="seg" hint-placeholder-count="2">
+            <div style="flex: {{seg.share}} 0 0; background: {{seg.color}}; border-right: 2px solid #0b0807"></div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isKiln}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{kinds}}" as="k" hint-placeholder-count="4">
+            <div style="padding: 6px 8px; border: 2px solid {{k.border}}; background: {{k.bg}}">
+              <div class="pxf" style="font-size: 14px; color: {{k.color}}">{{k.name}}</div>
+              <div style="font-size: 12px; color: #c4b39c">{{k.rule}}</div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-for list="{{rows}}" as="row" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 2px solid #1a1310">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div class="inset" style="width: 44px; height: 44px; display: grid; place-items: center; flex: none"><img class="px" src="{{row.icon}}" alt="" style="width: 32px; height: 32px"></div>
+            <div style="flex: 1; min-width: 0">
+              <div style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{row.name}}</div>
+              <div style="font-size: 13px; color: {{row.usesColor}}">{{row.uses}}</div>
+            </div>
+            <sc-if value="{{row.mix}}" hint-placeholder-val="{{ true }}">
+              <div class="pxf" style="font-size: 26px; min-width: 64px; text-align: right">{{row.share}}%</div>
+            </sc-if>
+            <button class="pbtn ghost" aria-label="Take {{row.name}} out" style="width: 36px; height: 36px; flex: none" onClick="{{row.onRemove}}">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" stroke="#c4b39c" stroke-width="2.5" stroke-linecap="square"></path></svg>
+            </button>
+          </div>
+          <sc-if value="{{row.mix}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <button class="pbtn ghost" aria-label="{{row.name}} 1% less" style="width: 44px; height: 40px; font-size: 22px; flex: none" onClick="{{row.minus}}">−</button>
+              <input class="pxr" type="range" min="0" max="100" step="1" value="{{row.share}}" aria-label="{{row.name}} share of the mix" onInput="{{row.onSlide}}" style="flex: 1; min-width: 0; background: linear-gradient(90deg, {{row.color}} {{row.share}}%, #120d0b {{row.share}}%)">
+              <button class="pbtn ghost" aria-label="{{row.name}} 1% more" style="width: 44px; height: 40px; font-size: 22px; flex: none" onClick="{{row.plus}}">+</button>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+
+      <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 14px; border: 2px dashed #4a3b30; color: #c4b39c; font-size: 14px; text-align: center">{{emptyHint}}</div>
+      </sc-if>
+
+      <sc-if value="{{hasRecipes}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+          <span style="font-size: 12px; color: #9a8a77; text-transform: uppercase; letter-spacing: 0.06em">Saved</span>
+          <sc-for list="{{recipes}}" as="rc" hint-placeholder-count="1">
+            <button class="pbtn" style="height: 36px; padding: 0 10px; font-size: 14px" onClick="{{rc.onTap}}" disabled="{{rc.off}}">{{rc.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{out}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 2px solid #1a1310">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span class="lbl">Make</span>
+            <img class="px" src="{{out.icon}}" alt="" style="width: 24px; height: 24px">
+            <span style="flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{out.name}}</span>
+            <span class="pxf" style="font-size: 26px; color: #f2c14e">{{make}}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button class="pbtn ghost" aria-label="Make one fewer" style="width: 44px; height: 40px; font-size: 22px; flex: none" onClick="{{makeLess}}">−</button>
+            <input class="pxr" type="range" min="1" max="{{maxMake}}" step="1" value="{{make}}" aria-label="How many to make" onInput="{{setMake}}" style="flex: 1; min-width: 0; background: linear-gradient(90deg, #f2c14e {{makeFill}}%, #120d0b {{makeFill}}%)">
+            <button class="pbtn ghost" aria-label="Make one more" style="width: 44px; height: 40px; font-size: 22px; flex: none" onClick="{{makeMore}}">+</button>
+          </div>
+          <div style="font-size: 13px; color: #c4b39c">{{makeNote}}</div>
+        </div>
+      </sc-if>
+    </div>
+
+    <div class="pf" style="padding: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span class="lbl">Fuel</span>
+        <span style="font-size: 13px; color: #c4b39c">{{fuelLine}}</span>
+      </div>
+      <sc-if value="{{fuelRow}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div class="inset" style="width: 44px; height: 44px; display: grid; place-items: center; flex: none"><img class="px" src="{{fuelRow.icon}}" alt="" style="width: 32px; height: 32px"></div>
+          <div style="flex: 1; min-width: 0">
+            <div style="font-size: 15px">{{fuelRow.name}}</div>
+            <input class="pxr" type="range" min="1" max="{{fuelRow.max}}" step="1" value="{{fuelRow.n}}" aria-label="Fuel amount" onInput="{{slideFuel}}" style="background: linear-gradient(90deg, #ff8a2a {{fuelRow.fill}}%, #120d0b {{fuelRow.fill}}%)">
+          </div>
+          <div class="pxf" style="width: 30px; text-align: right; font-size: 22px">{{fuelRow.n}}</div>
+          <button class="pbtn ghost" aria-label="Take the fuel out" style="width: 36px; height: 36px; flex: none" onClick="{{removeFuel}}">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10" stroke="#c4b39c" stroke-width="2.5" stroke-linecap="square"></path></svg>
+          </button>
+        </div>
+      </sc-if>
+      <sc-if value="{{noFuel}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 12px; border: 2px dashed #4a3b30; color: #c4b39c; font-size: 14px; text-align: center">Tap coal or rootwood below. It's sized to the job for you.</div>
+      </sc-if>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span class="lbl">From your pack</span>
+        <span style="font-size: 13px; color: #c4b39c">Tap to add</span>
+      </div>
+      <sc-if value="{{msg}}" hint-placeholder-val="{{ false }}">
+        <div class="chip" style="align-self: flex-start; color: #f2c14e; background: #2c2416">{{msg}}</div>
+      </sc-if>
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="font-size: 12px; color: #9a8a77; text-transform: uppercase; letter-spacing: 0.06em">{{g.name}}</div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+              <button class="pbtn tile {{it.cls}}" onClick="{{it.onAdd}}" aria-label="Add {{it.name}}">
+                <img class="px" src="{{it.icon}}" alt="" style="width: 32px; height: 32px">
+                <span class="nm">{{it.name}}</span>
+                <span class="ct">{{it.have}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="padding: 10px 16px 20px; background: #1d1613; border-top: 2px solid #0b0807; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.35; color: {{verdictColor}}">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex: none; margin-top: 3px"><rect x="1" y="1" width="12" height="12" fill="{{verdictColor}}"></rect></svg>
+      <span>{{plan}}</span>
+    </div>
+    <a class="pbtn {{ctaClass}}" href="World.dc.html" style="height: 56px; font-size: 22px; font-weight: 600">{{cta}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"station":{"editor":"enum","options":["furnace","kiln"],"default":"furnace"},"$preview":{"width":390,"height":844}}'>
+const B = '/_blob/';
+const I = {
+  stone: B + 'ebeeebe4e5eab24934534ccef3f5519b', clay: B + '5733cb5b7140d5115cd8fabedab7d81d',
+  coal: B + 'f095546d2b9dc9f3d7311b098f8a6106', rootwood: B + '5ef361adc794a04701be626d5c75a83e',
+  copperOre: B + 'a51ee08e524495750f9aca8ae5304399', tinOre: B + '5744c558544edb96c8f8a609689e2dc5',
+  goldOre: B + '29f8802ccbdbce3ea6187411577ea582', ironOre: B + '5058954766f15a10b226d70cd454db8a',
+  copperIngot: B + '40afd1b6fceb552e7175e06787d0f8f6', tinIngot: B + '80e3ff0c61dac43b2e7bd652977cbf51',
+  goldIngot: B + 'f5194c8946cc00ffdefe2d5060347cdc', ironIngot: B + '528fd16f46b3d52b9b422e5c86e80eb2',
+  sand: B + '45039e26a7728dfeee0c9e8bb9aafe2a', quartz: B + '3203df87e2719373a88dae211bd23287',
+  basalt: B + '629fad75f9f11c4c0c03c39c969dab59', furnace: B + 'f3f254d4069d52b3189618a92decad31',
+  kiln: B + '5f0fd2d1df64b9ba9cfbc0b45e9f7589', alloy: B + 'ad71ede1f050824ec4df4733c36b7502',
+  firedClay: B + 'c406ad229db899bc06af84f3b29aa321'
+};
+const MAT = {
+  coal: { name: 'Coal', type: 'fuel', fuel: 9, icon: I.coal },
+  rootwood: { name: 'Rootwood', type: 'fuel', fuel: 5, icon: I.rootwood },
+  'copper-ore': { name: 'Copper ore', type: 'ore', metal: 'copper', melt: 500, color: '#d0773c', icon: I.copperOre },
+  'tin-ore': { name: 'Tin ore', type: 'ore', metal: 'tin', melt: 300, color: '#c3c7cf', icon: I.tinOre },
+  'gold-ore': { name: 'Gold ore', type: 'ore', metal: 'gold', melt: 400, color: '#e8c03c', icon: I.goldOre },
+  'iron-ore': { name: 'Iron ore', type: 'ore', metal: 'iron', melt: 700, color: '#8f7f77', icon: I.ironOre },
+  'copper-ingot': { name: 'Copper ingot', type: 'ingot', metal: 'copper', melt: 500, color: '#d0773c', icon: I.copperIngot },
+  'tin-ingot': { name: 'Tin ingot', type: 'ingot', metal: 'tin', melt: 300, color: '#c3c7cf', icon: I.tinIngot },
+  'gold-ingot': { name: 'Gold ingot', type: 'ingot', metal: 'gold', melt: 400, color: '#e8c03c', icon: I.goldIngot },
+  'iron-ingot': { name: 'Iron ingot', type: 'ingot', metal: 'iron', melt: 700, color: '#8f7f77', icon: I.ironIngot },
+  clay: { name: 'Clay', type: 'mineral', role: 'clay', fires: 550, color: '#c06a42', icon: I.clay },
+  sand: { name: 'Sand', type: 'mineral', role: 'glass', fires: 700, color: '#e0c582', icon: I.sand },
+  quartz: { name: 'Quartz', type: 'mineral', role: 'glass', fires: 900, color: '#ece9f4', icon: I.quartz },
+  stone: { name: 'Stone', type: 'mineral', role: 'grog', fires: 650, color: '#8d8782', icon: I.stone },
+  basalt: { name: 'Basalt', type: 'mineral', role: 'grog', fires: 800, color: '#5f5955', icon: I.basalt }
+};
+const METAL = {
+  copper: { name: 'Copper', ingot: 'copper-ingot' }, tin: { name: 'Tin', ingot: 'tin-ingot' },
+  gold: { name: 'Gold', ingot: 'gold-ingot' }, iron: { name: 'Iron', ingot: 'iron-ingot' }
+};
+const HAVE = { coal: 12, rootwood: 6, 'copper-ore': 10, 'tin-ore': 10, 'gold-ore': 6, 'iron-ore': 6, 'copper-ingot': 16, 'tin-ingot': 10, 'gold-ingot': 5, 'iron-ingot': 5, clay: 16, sand: 12, quartz: 6, stone: 20, basalt: 6 };
+const PACK = {
+  furnace: [['Fuel', ['coal', 'rootwood']], ['Ore', ['copper-ore', 'tin-ore', 'gold-ore', 'iron-ore']], ['Ingots', ['copper-ingot', 'tin-ingot', 'gold-ingot', 'iron-ingot']]],
+  kiln: [['Fuel', ['coal', 'rootwood']], ['Clay and glass', ['clay', 'sand', 'quartz']], ['Stone', ['stone', 'basalt']]]
+};
+const SAVED = {
+  furnace: [{ name: 'Bellmetal', mix: { 'copper-ingot': 78, 'tin-ingot': 22 } }],
+  kiln: [{ name: 'Pale stoneware', mix: { clay: 64, sand: 36 } }]
+};
+const INIT = {
+  furnace: { inputs: [{ key: 'copper-ingot', share: 70 }, { key: 'tin-ingot', share: 30 }], make: 20, fuel: { key: 'coal', n: 6 }, air: 55, ready: { key: 'copper-ingot', n: 6 }, msg: null },
+  kiln: { inputs: [{ key: 'clay', share: 60 }, { key: 'sand', share: 40 }], make: 20, fuel: { key: 'coal', n: 5 }, air: 50, ready: null, msg: null }
+};
+const CAP = 20, WALLS = 800, SCALE = 1100;
+const KINDS = [
+  { key: 'Glass', rule: 'sand + quartz 60%+' },
+  { key: 'Stoneware', rule: 'clay 30%+, sand 20%+' },
+  { key: 'Brick', rule: 'stone 30%+' },
+  { key: 'Fired clay', rule: 'anything else' }
+];
+
+function fireColor(t) {
+  if (t < 250) return '#8a3a2e';
+  if (t < 450) return '#d24e32';
+  if (t < 650) return '#ee7a2c';
+  if (t < 850) return '#f3b641';
+  return '#fbeec0';
+}
+function fmt(s) {
+  s = Math.round(s);
+  if (s < 60) return s + ' s';
+  const m = Math.floor(s / 60), r = s % 60;
+  return r ? m + ' m ' + r + ' s' : m + ' m';
+}
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Whole percents that sum to 100, in proportion to the weights (largest remainder). */
+function apportion(weights, total) {
+  const sum = weights.reduce((a, w) => a + w, 0);
+  if (sum <= 0) return weights.map((_, i) => Math.floor(total / weights.length) + (i < total % weights.length ? 1 : 0));
+  const raw = weights.map((w) => (w / sum) * total);
+  const out = raw.map(Math.floor);
+  let left = total - out.reduce((a, v) => a + v, 0);
+  raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+  return out;
+}
+/** How many of each input a run of n pieces takes from the pack. */
+function needs(inputs, n) { return inputs.map((r) => (r.share > 0 ? Math.ceil((n * r.share) / 100 - 1e-9) : 0)); }
+function maxMake(inputs) {
+  let best = 0;
+  for (let n = 1; n <= CAP; n++) {
+    const need = needs(inputs, n);
+    if (need.every((k, i) => k <= HAVE[inputs[i].key]) && need.reduce((a, k) => a + k, 0) <= CAP) best = n;
+  }
+  return best;
+}
+
+class Component extends DCLogic {
+  station() { return this.props.station === 'kiln' ? 'kiln' : 'furnace'; }
+  s() { return Object.assign({}, INIT[this.station()], this.state || {}); }
+  inUse(st, key) { return st.inputs.some((r) => r.key === key) || (st.fuel && st.fuel.key === key); }
+  withShares(st, inputs) {
+    const max = maxMake(inputs);
+    return { inputs, make: Math.max(Math.min(st.make || max, max), max ? 1 : 0), msg: null };
+  }
+  setShare(i, v) {
+    const st = this.s();
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    const others = st.inputs.map((r, j) => (j === i ? 0 : r.share));
+    const rest = apportion(others.filter((_, j) => j !== i), 100 - v);
+    let k = 0;
+    const inputs = st.inputs.map((r, j) => ({ key: r.key, share: j === i ? v : rest[k++] }));
+    this.setState(this.withShares(st, inputs));
+  }
+
+  plan(st) {
+    const kiln = this.station() === 'kiln';
+    const c = st.inputs.filter((r) => r.share > 0);
+    const n = st.make || 0;
+    let melt = null, out = null, info = null, fails = false, kind = null;
+    if (!kiln) {
+      const ore = c.find((r) => MAT[r.key].type === 'ore');
+      const ingots = c.filter((r) => MAT[r.key].type === 'ingot').sort((a, b) => b.share - a.share);
+      if (ore) {
+        const m = MAT[ore.key];
+        melt = m.melt;
+        out = { name: METAL[m.metal].name + ' ingot', icon: MAT[METAL[m.metal].ingot].icon };
+      } else if (ingots.length >= 2) {
+        melt = Math.max.apply(null, ingots.map((r) => MAT[r.key].melt));
+        out = { name: ingots.map((r, i) => (i ? MAT[r.key].metal : cap(MAT[r.key].metal))).join('-') + ' ' + ingots.map((r) => r.share).join('/'), icon: I.alloy };
+      } else if (ingots.length === 1) info = 'onemetal';
+    } else if (c.length) {
+      const share = { clay: 0, glass: 0, grog: 0 };
+      let fires = 0;
+      c.forEach((r) => { share[MAT[r.key].role] += r.share / 100; fires += MAT[r.key].fires * (r.share / 100); });
+      if (share.clay + share.glass < 0.25) fails = true;
+      else {
+        kind = share.glass >= 0.6 ? 'Glass' : share.clay >= 0.3 && share.glass >= 0.2 ? 'Stoneware' : share.grog >= 0.3 ? 'Brick' : 'Fired clay';
+        melt = Math.round(fires);
+        const sorted = c.slice().sort((a, b) => b.share - a.share);
+        const name = sorted.length === 1
+          ? (sorted[0].key === 'clay' ? 'Fired clay' : MAT[sorted[0].key].name + ' glass')
+          : sorted.map((r, i) => (i ? r.key : cap(r.key))).join('-') + ' ' + kind.toLowerCase() + ' ' + sorted.map((r) => r.share).join('/');
+        out = { name, icon: I.firedClay };
+      }
+    }
+    const f = st.fuel && st.fuel.n > 0 ? st.fuel : null;
+    const fv = f ? MAT[f.key].fuel : 0;
+    const a = st.air / 100;
+    const target = f ? Math.round(15 + fv * 110 * (0.5 + 0.5 * a)) : 15;
+    const burnEach = f ? (fv * 2) / (0.5 + a) : 0;
+    const fuelSecs = f ? f.n * burnEach : 0;
+    const secsEach = melt !== null && target >= melt ? 12 / (1 + (target - melt) / 100) : null;
+    const jobSecs = secsEach && out ? n * secsEach + 5 : null;
+    let verdict = 'ok';
+    if (!c.length) verdict = 'empty';
+    else if (fails) verdict = 'crumbly';
+    else if (info) verdict = info;
+    else if (!f) verdict = 'nofuel';
+    else if (target < melt) verdict = 'cool';
+    else if (target > WALLS) verdict = 'hot';
+    else if (fuelSecs < jobSecs) verdict = 'short';
+    return { c, melt, out, n, kind, f, target, burnEach, fuelSecs, secsEach, jobSecs, verdict };
+  }
+
+  add(key) {
+    const st = this.s();
+    const m = MAT[key];
+    if (m.type === 'fuel') {
+      if (st.fuel && st.fuel.key === key) return this.setState({ fuel: { key, n: Math.min(HAVE[key], CAP, st.fuel.n + 1) }, msg: null });
+      const p = this.plan(Object.assign({}, st, { fuel: { key, n: 1 } }));
+      let n = Math.min(HAVE[key], 5), msg = null;
+      if (p.jobSecs) { n = Math.max(1, Math.min(HAVE[key], CAP, Math.ceil(p.jobSecs / p.burnEach) + 1)); msg = 'Sized to the job: ' + n + ' ' + m.name.toLowerCase(); }
+      if (st.fuel) msg = 'Swapped ' + MAT[st.fuel.key].name.toLowerCase() + ' for ' + m.name.toLowerCase();
+      return this.setState({ fuel: { key, n }, msg });
+    }
+    if (st.inputs.some((r) => r.key === key)) return this.setState({ msg: m.name + ' is already in' });
+    if (this.station() === 'furnace') {
+      const ore = st.inputs.find((r) => MAT[r.key].type === 'ore');
+      const ingot = st.inputs.find((r) => MAT[r.key].type === 'ingot');
+      if (m.type === 'ore' && ingot) return this.setState({ msg: 'Ore and ingots don’t mix. Take the ingots out first.' });
+      if (m.type === 'ore' && ore) return this.setState({ msg: 'One kind of ore at a time.' });
+      if (m.type === 'ingot' && ore) return this.setState({ msg: 'Ore and ingots don’t mix. Take the ore out first.' });
+    }
+    const keys = st.inputs.map((r) => r.key).concat([key]);
+    const even = apportion(keys.map(() => 1), 100);
+    const inputs = keys.map((k, i) => ({ key: k, share: even[i] }));
+    const next = this.withShares(Object.assign({}, st, { make: 0 }), inputs);
+    if (inputs.length > 1) next.msg = 'New metal: the mix starts even';
+    if (this.station() === 'kiln' && inputs.length > 1) next.msg = 'Added: the mix starts even';
+    this.setState(next);
+  }
+
+  renderVals() {
+    const st = this.s();
+    const station = this.station();
+    const kiln = station === 'kiln';
+    const p = this.plan(st);
+    const isMix = st.inputs.length > 1;
+    const max = maxMake(st.inputs);
+    const need = needs(st.inputs, st.make || 0);
+
+    const rows = st.inputs.map((r, i) => ({
+      name: MAT[r.key].name, icon: MAT[r.key].icon, color: MAT[r.key].color, share: r.share, mix: isMix,
+      uses: 'uses ' + need[i] + ' of ' + HAVE[r.key],
+      usesColor: need[i] >= HAVE[r.key] ? '#f2c14e' : '#c4b39c',
+      onSlide: (e) => this.setShare(i, Number(e.target.value)),
+      minus: () => this.setShare(i, r.share - 1),
+      plus: () => this.setShare(i, r.share + 1),
+      onRemove: () => {
+        const left = st.inputs.filter((_, j) => j !== i);
+        const fixed = apportion(left.map((x) => x.share), 100);
+        this.setState(this.withShares(st, left.map((x, j) => ({ key: x.key, share: fixed[j] }))));
+      }
+    }));
+
+    let limit = 'Up to ' + CAP + ' at a time.';
+    if (max < CAP && st.inputs.length) {
+      const n1 = needs(st.inputs, max + 1);
+      const short = st.inputs.find((r, i) => n1[i] > HAVE[r.key]);
+      limit = short ? 'Limited by ' + MAT[short.key].name.toLowerCase() + ': you have ' + HAVE[short.key] + '.' : 'The crucible holds ' + CAP + '.';
+    }
+
+    const recipes = SAVED[station].map((rc) => {
+      const keys = Object.keys(rc.mix);
+      const ok = keys.every((k) => st.inputs.some((r) => r.key === k));
+      return {
+        label: rc.name + ' ' + keys.map((k) => rc.mix[k]).join('/'),
+        off: !ok,
+        onTap: () => this.setState(this.withShares(st, st.inputs.map((r) => ({ key: r.key, share: rc.mix[r.key] || 0 }))))
+      };
+    });
+
+    const fuelMax = st.fuel ? Math.min(HAVE[st.fuel.key], CAP) : 0;
+    const fuelRow = st.fuel ? { name: MAT[st.fuel.key].name, icon: MAT[st.fuel.key].icon, n: st.fuel.n, max: fuelMax, fill: Math.round((st.fuel.n / fuelMax) * 100) } : null;
+
+    const groups = PACK[station].map(([name, keys]) => ({
+      name,
+      items: keys.map((k) => ({ name: MAT[k].name, icon: MAT[k].icon, have: HAVE[k], cls: this.inUse(st, k) ? 'on' : '', onAdd: () => this.add(k) }))
+    }));
+
+    const melt = p.melt;
+    const fuelName = p.f ? MAT[p.f.key].name.toLowerCase() : '';
+    const V = {
+      ok: ['#9fdc7c', 'Ready', 'Takes about ' + (p.jobSecs ? fmt(p.jobSecs) : '') + ' for ' + p.n + '. Fuel lasts ' + fmt(p.fuelSecs) + '. Close to start.'],
+      short: ['#f2c14e', 'Fuel runs short', 'Fuel runs out after about ' + (p.secsEach ? Math.max(0, Math.floor((p.fuelSecs - 5) / p.secsEach)) : 0) + ' of ' + p.n + '. Add ' + (p.jobSecs ? Math.ceil((p.jobSecs - p.fuelSecs) / p.burnEach) : 0) + ' more ' + fuelName + '.'],
+      cool: ['#ff8f73', 'Too cool', 'Too cool: it needs ' + melt + '° and the fire reaches ' + p.target + '°. More air, or a hotter fuel.'],
+      hot: ['#ff6b4a', 'Too hot', 'Past ' + WALLS + '° the walls strain, leak heat and crack. Ease off the air.'],
+      nofuel: ['#c4b39c', 'No fuel', 'Add fuel to light it.'],
+      empty: ['#c4b39c', 'Empty', kiln ? 'Add clay, sand, quartz or stone to fire.' : 'Add ore to smelt, or two kinds of ingot to cast an alloy.'],
+      onemetal: ['#c4b39c', 'One metal', 'One metal stays as ingots. Add a second metal to cast an alloy.'],
+      crumbly: ['#ff8f73', 'Won’t hold', 'Won’t hold together: needs at least 25% clay, sand or quartz.']
+    }[p.verdict];
+    const runs = p.verdict === 'ok' || p.verdict === 'short' || p.verdict === 'hot';
+
+    return {
+      title: kiln ? 'Stone kiln' : 'Stone furnace',
+      stationIcon: kiln ? I.kiln : I.furnace,
+      isKiln: kiln, isMix,
+      potName: kiln ? 'Mix' : isMix ? 'Alloy mix' : 'Crucible',
+      potNote: isMix ? '1% steps · always 100%' : '',
+      bar: st.inputs.filter((r) => r.share > 0).map((r) => ({ share: r.share, color: MAT[r.key].color })),
+      emptyHint: kiln ? 'Tap clay, sand or stone below.' : 'Tap ore, or two kinds of ingot, below.',
+      ready: st.ready ? { icon: MAT[st.ready.key].icon, name: MAT[st.ready.key].name, n: st.ready.n } : null,
+      takeAll: () => this.setState({ ready: null, msg: '+' + st.ready.n + ' ' + MAT[st.ready.key].name.toLowerCase() + ' into your pack' }),
+      target: p.target,
+      tempColor: p.f ? fireColor(p.target) : '#5a4a3e',
+      glowColor: p.f ? fireColor(p.target) : 'transparent',
+      glowR: p.f ? Math.round(30 + (p.target / 1000) * 45) : 0,
+      verdictShort: V[1], verdictColor: V[0], plan: V[2],
+      hasMelt: melt !== null, melt, meltWord: kiln ? 'fires at' : 'melts', meltPct: melt !== null ? Math.min(100, (melt / SCALE) * 100) : 0,
+      walls: WALLS, wallsPct: (WALLS / SCALE) * 100, targetPct: Math.min(100, (p.target / SCALE) * 100),
+      air: st.air,
+      setAir: (e) => this.setState({ air: Number(e.target.value) }),
+      rows, noRows: rows.length === 0,
+      recipes, hasRecipes: isMix && recipes.length > 0,
+      out: p.out, make: st.make, maxMake: Math.max(1, max),
+      makeFill: max > 1 ? Math.round(((st.make - 1) / (max - 1)) * 100) : 100,
+      makeNote: limit,
+      setMake: (e) => this.setState({ make: Number(e.target.value) }),
+      makeLess: () => this.setState({ make: Math.max(1, st.make - 1) }),
+      makeMore: () => this.setState({ make: Math.min(max, st.make + 1) }),
+      kinds: KINDS.map((k) => ({ name: k.key, rule: k.rule, border: p.kind === k.key ? '#4fc1ae' : '#0b0807', bg: p.kind === k.key ? '#163a34' : '#1d1613', color: p.kind === k.key ? '#7fe0cf' : '#c4b39c' })),
+      fuelRow, noFuel: !st.fuel,
+      fuelLine: p.f ? 'each burns ' + fmt(p.burnEach) + ' · lasts ' + fmt(p.fuelSecs) : 'none yet',
+      slideFuel: (e) => this.setState({ fuel: { key: st.fuel.key, n: Number(e.target.value) }, msg: null }),
+      removeFuel: () => this.setState({ fuel: null, msg: null }),
+      groups, msg: st.msg,
+      cta: runs ? 'Fire it up' : 'Close',
+      ctaClass: runs ? (kiln ? 'glaze' : 'fire') : 'ghost'
+    };
+  }
+}
+</script>
+</body>
+</html>

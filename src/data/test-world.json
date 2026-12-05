@@ -246,8 +246,8 @@
     }
   ],
   "starterPack": [
-    ["stone", 12],
-    ["clay", 4],
+    ["stone", 20],
+    ["clay", 16],
     ["coal", 12],
     ["rootwood", 6],
     ["copper", 10],
@@ -258,6 +258,10 @@
     ["ingot:tin", 10],
     ["ingot:gold", 5],
     ["ingot:iron", 5],
-    ["furnace:stone+clay", 1]
+    ["sand", 12],
+    ["quartz", 6],
+    ["basalt", 6],
+    ["furnace:stone+clay", 1],
+    ["kiln:stone+clay", 1]
   ]
 }

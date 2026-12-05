@@ -7,8 +7,12 @@ export interface Stack {
   count: number;
 }
 
+/** A furnace smelts and casts metal; a kiln fires minerals into wares. Both run the same fire. */
+export type Station = 'furnace' | 'kiln';
+
 /** What a furnace is made of, which never changes once it's built. */
 export interface FurnaceSpec {
+  station: Station;
   walls: number;
   mortar: number;
   /** The hottest it runs without strain, in degrees. Past this it leaks heat and cracks. */
@@ -28,8 +32,12 @@ export interface FurnaceRules {
   ingotOf(key: number): number;
   /** The temperature an ingot (of a metal or an alloy) melts at, or null if it isn't one. */
   castMeltOf(key: number): number | null;
-  /** The ingot a mix of ingots makes, by share; null if no new alloy can be made. */
+  /** What a mix makes, by share (an alloy ingot, or a kiln ware); null if nothing new can be made. */
   alloyOf(mix: readonly (readonly [key: number, pct: number])[]): number | null;
+  /** How hot a mix must run. Missing: the hottest-melting thing in it, as for an alloy. */
+  mixMeltOf?(mix: readonly (readonly [key: number, pct: number])[]): number;
+  /** Whether a mix makes anything at all, as a kiln mix with too little clay won't. */
+  canMix?(mix: readonly (readonly [key: number, pct: number])[]): boolean;
 }
 
 /** Ingots of one kind in the crucible, their share of the mix, and how much of them is molten. */
@@ -59,6 +67,8 @@ export type FurnaceSlot = 'ore' | 'fuel' | 'metals';
 
 /** What a save keeps of one furnace. */
 export interface FurnaceSnapshot {
+  /** Missing in saves from before kilns: a furnace. */
+  station?: Station;
   walls: number;
   mortar: number;
   temp: number;
@@ -113,6 +123,11 @@ export class Furnace {
 
   get burning(): boolean {
     return this.burnLeft > 0;
+  }
+
+  /** The fewest things a mix takes: two metals for an alloy, but a kiln fires one mineral alone. */
+  get minMix(): number {
+    return this.spec.station === 'kiln' ? 1 : 2;
   }
 
   get outCount(): number {
@@ -234,7 +249,9 @@ export class Furnace {
   /** Whether the crucible holds enough of each metal in the mix for one more alloy ingot. */
   get canCast(): boolean {
     const active = this.metals.filter((m) => m.share > 0);
-    return active.length >= 2 && active.every((m) => m.melt + m.count + 1e-9 >= m.share / 100);
+    return (
+      active.length >= this.minMix && active.every((m) => m.melt + m.count + 1e-9 >= m.share / 100)
+    );
   }
 
   /** The temperature the fire is pulling toward. */
@@ -245,11 +262,12 @@ export class Furnace {
     return env.ambient + fire + env.hotSides * t.lavaHeatPerSide;
   }
 
-  /** How hot it needs to be: the ore's melting point, or the hottest-melting metal in the mix. */
+  /** How hot it needs to be: the ore's melting point, or what the mix needs. */
   meltPoint(rules: FurnaceRules): number | null {
     if (this.ore) return rules.meltOf(this.ore.key);
     const active = this.metals.filter((m) => m.share > 0);
-    if (active.length < 2) return null;
+    if (active.length < this.minMix) return null;
+    if (rules.mixMeltOf) return rules.mixMeltOf(this.mix);
     return Math.max(...active.map((m) => rules.castMeltOf(m.key) ?? 0));
   }
 
@@ -257,7 +275,7 @@ export class Furnace {
   smeltRate(rules: FurnaceRules): number {
     const melt = this.meltPoint(rules);
     if (melt === null || this.temp < melt || this.outCount >= this.t.outputCapacity) return 0;
-    if (!this.ore && !this.canCast) return 0;
+    if (!this.ore && (!this.canCast || !(rules.canMix?.(this.mix) ?? true))) return 0;
     return (1 + (this.temp - melt) / this.t.degreesPerSpeedup) / this.t.smeltSeconds;
   }
 
@@ -340,6 +358,7 @@ export class Furnace {
   snapshot(): FurnaceSnapshot {
     const pair = (s: Stack | null): [number, number] | null => (s ? [s.key, s.count] : null);
     return {
+      ...(this.spec.station === 'kiln' ? { station: 'kiln' as const } : {}),
       walls: this.spec.walls,
       mortar: this.spec.mortar,
       temp: this.temp,

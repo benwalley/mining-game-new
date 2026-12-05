@@ -26,7 +26,7 @@ const rules: FurnaceRules = {
 const CU_INGOT = 1000 + COPPER;
 const FE_INGOT = 1000 + IRON;
 const cool = { ambient: 20, hotSides: 0 };
-const stoneSpec = { walls: 6, mortar: 4, hold: 800, w: 1, h: 1 };
+const stoneSpec = { station: 'furnace' as const, walls: 6, mortar: 4, hold: 800, w: 1, h: 1 };
 
 function run(f: Furnace, seconds: number, env = cool): FurnaceEvent[] {
   const events: FurnaceEvent[] = [];
